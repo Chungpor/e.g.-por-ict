@@ -495,6 +495,55 @@ body { min-height: 100vh; min-height: 100dvh; }
   .buttons { gap: 10px; }
   .item strong { font-size: 13px; }
 }
+
+/* STARTING BALANCE */
+.bal-row { display: flex; gap: 12px; align-items: flex-end; margin-bottom: 16px; }
+.bal-field { flex: 1; min-width: 0; }
+.bal-field label { margin-bottom: 9px; }
+.bal-stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; }
+.bal-box { background: var(--inset); border: 1px solid var(--line); border-radius: 12px; padding: 12px 13px; }
+.bal-box .label { font-size: 10px; }
+.bal-val { font-size: 20px; font-weight: 800; margin-top: 8px; overflow-wrap: anywhere; }
+.bal-box.main { border-color: var(--hero-border); box-shadow: 0 0 14px rgba(0,230,160,.18), inset 0 0 14px rgba(54,169,255,.08); }
+.bal-box.main .bal-val { color: var(--green); text-shadow: 0 0 8px rgba(0,230,160,.6); }
+
+.glow-btn {
+  position: relative;
+  overflow: hidden;
+  white-space: nowrap;
+  padding: 14px 22px;
+  color: #02161c;
+  letter-spacing: .8px;
+  background: linear-gradient(120deg, #00e6a0, #36a9ff);
+  box-shadow: 0 0 10px rgba(0,230,160,.55), 0 0 24px rgba(54,169,255,.35);
+  animation: btnGlow 2s ease-in-out infinite;
+}
+.glow-btn::after {
+  content: "";
+  position: absolute;
+  top: 0; left: -80%;
+  width: 50%; height: 100%;
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,.55), transparent);
+  transform: skewX(-20deg);
+  animation: btnShine 3s ease-in-out infinite;
+}
+.glow-btn:hover {
+  box-shadow: 0 0 18px rgba(0,230,160,.95), 0 0 42px rgba(54,169,255,.65), 0 0 70px rgba(0,230,160,.35);
+}
+.glow-btn.saved { background: linear-gradient(120deg, #00e6a0, #00ae83); }
+@keyframes btnGlow {
+  0%, 100% { box-shadow: 0 0 8px rgba(0,230,160,.5), 0 0 20px rgba(54,169,255,.3); }
+  50%      { box-shadow: 0 0 16px rgba(0,230,160,.95), 0 0 38px rgba(54,169,255,.6), 0 0 60px rgba(0,230,160,.25); }
+}
+@keyframes btnShine { 0%, 55% { left: -80%; } 100% { left: 140%; } }
+[data-theme="light"] .glow-btn { color: #ffffff; background: linear-gradient(120deg, #00a374, #1578d4); }
+[data-theme="light"] .bal-box.main .bal-val { text-shadow: 0 0 6px rgba(0,163,116,.35); }
+@media (prefers-reduced-motion: reduce) { .glow-btn, .glow-btn::after { animation: none; } }
+@media(max-width:600px) {
+  .bal-row { flex-direction: column; align-items: stretch; }
+  .bal-stats { grid-template-columns: 1fr 1fr; }
+  .bal-box.main { grid-column: span 2; }
+}
 </style>
 </head>
 
@@ -528,6 +577,35 @@ body { min-height: 100vh; min-height: 100dvh; }
   <div class="label">Remaining Recovery Target</div>
   <div class="big" id="remaining">$0.00</div>
   <div class="small" id="initialTarget">Initial Recovery Target: $0.00</div>
+</section>
+
+<section class="card" style="margin-bottom:16px">
+  <div class="progress-title">
+    <strong>ACCOUNT BALANCE</strong>
+    <span class="blue">START FROM</span>
+  </div>
+  <div class="bal-row">
+    <div class="bal-field">
+      <label for="startBal">STARTING BALANCE ($)</label>
+      <input id="startBal" type="number" min="0" step="0.01" placeholder="Enter your starting balance">
+    </div>
+    <button class="glow-btn" id="setBalBtn" onclick="setBalance()">SET BALANCE</button>
+  </div>
+  <div class="bal-stats">
+    <div class="bal-box">
+      <div class="label">Starting</div>
+      <div class="bal-val" id="balStart">$0.00</div>
+    </div>
+    <div class="bal-box">
+      <div class="label">Net P/L</div>
+      <div class="bal-val" id="balNet">$0.00</div>
+    </div>
+    <div class="bal-box main">
+      <div class="label">Current Balance</div>
+      <div class="bal-val" id="balNow">$0.00</div>
+    </div>
+  </div>
+  <div class="small" id="balNote">Enter the balance you start from. Current balance = starting balance + net profit.</div>
 </section>
 
 <section class="stats">
@@ -973,6 +1051,7 @@ function render() {
 
   renderCountdown(net, target, tp, Number($("sl").value));
   renderManual(tp);
+  renderBalance(net);
 
   /* HISTORY */
   $("history").innerHTML = trades.length
@@ -1286,6 +1365,51 @@ $("target").addEventListener("input", function () {
 });
 
 applyMode();
+
+/* =================================
+   STARTING BALANCE
+================================= */
+
+var startBalance = null;
+
+try {
+  const b = localStorage.getItem("goldBalance");
+  if (b !== null && b !== "" && Number.isFinite(Number(b)) && Number(b) >= 0) startBalance = Number(b);
+  if (startBalance !== null) $("startBal").value = startBalance;
+} catch (error) {}
+
+function setBalance() {
+  const v = Number($("startBal").value);
+  if ($("startBal").value === "" || !Number.isFinite(v) || v < 0) {
+    alert("Please enter a valid starting balance.");
+    return;
+  }
+  startBalance = v;
+  try { localStorage.setItem("goldBalance", String(v)); } catch (error) {}
+  render();
+
+  const btn = $("setBalBtn");
+  btn.textContent = "✓ SAVED";
+  btn.classList.add("saved");
+  setTimeout(function () { btn.textContent = "SET BALANCE"; btn.classList.remove("saved"); }, 1400);
+}
+
+$("startBal").addEventListener("keydown", function (e) {
+  if (e.key === "Enter") setBalance();
+});
+
+function renderBalance(net) {
+  const has = startBalance !== null;
+  const now = (has ? startBalance : 0) + net;
+  $("balStart").textContent = money(has ? startBalance : 0);
+  $("balNet").textContent = (net >= 0 ? "+" : "-") + money(Math.abs(net));
+  $("balNet").style.color = net >= 0 ? "var(--green)" : "var(--red)";
+  $("balNow").textContent = money(now);
+  $("balNow").style.color = now >= (has ? startBalance : 0) ? "" : "var(--red)";
+  $("balNote").textContent = has
+    ? "Balance started from " + money(startBalance) + ". Current balance = starting balance + net profit."
+    : "Enter the balance you start from. Current balance = starting balance + net profit.";
+}
 
 ["tp", "sl", "target"].forEach(id => {
   $(id).addEventListener("input", render);
