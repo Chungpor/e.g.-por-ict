@@ -3,38 +3,52 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>តម្លៃមាស ប្រាក់ កម្ពុជា (Spot ពិតប្រាកដ)</title>
- <link rel="icon" type="image/jpeg" href="por.jpg" />
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+Khmer:wght@400;600;700&display=swap" rel="stylesheet">
+<title>ហាងឆេង មាស ប្រាក់ កម្ពុជា (Live Spot XAU / XAG)</title>
+<link rel="icon" type="image/jpeg" href="por.jpg" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Kantumruy+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root {
-  --bg: #070a14;
-  --card: rgba(21, 29, 54, 0.58);
-  --line: rgba(255, 255, 255, 0.12);
-  --txt: #f0f4ff;
-  --mut: #94a3b8;
-  --gold: #ffd23f;
-  --up: #4ade80;
-  --dn: #ff7a6b;
-  --acc: #f5a623;
-  --sil: #cfe3ff;
-  --tint: #ffb938;
-  --orb1: rgba(255, 185, 56, 0.32);
-  --orb2: rgba(245, 130, 35, 0.22);
-  --orb3: rgba(45, 212, 191, 0.16);
+  --bg: #050811;
+  --panel: rgba(12, 18, 30, 0.72);
+  --card: rgba(18, 26, 42, 0.68);
+  --line: rgba(255, 255, 255, 0.09);
+  --gold-line: rgba(245, 196, 67, 0.36);
+  --txt: #f1f5f9;
+  --mut: #8b9bb4;
+  --gold: #ffd43b;
+  --sil: #f8fafc;
+  --tint: #f5b935;
+  --up: #22d38a;
+  --dn: #ff6b6b;
+  --teal: #22d3ee;
+
+  /* Dynamic Background Theme Tokens (Gold) */
+  --bg-top: #1c1507;
+  --orb-1: rgba(255, 196, 54, 0.34);
+  --orb-2: rgba(234, 118, 28, 0.24);
+  --orb-3: rgba(34, 211, 138, 0.16);
+  --grid-col: rgba(255, 212, 59, 0.055);
+  --beam-col: rgba(255, 216, 102, 0.14);
+
   box-sizing: border-box;
   padding-top: env(safe-area-inset-top, 0px);
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 body[data-m="silver"] {
-  --tint: #7aa2ff;
-  --acc: #9db4e0;
-  --orb1: rgba(122, 162, 255, 0.32);
-  --orb2: rgba(56, 189, 248, 0.22);
-  --orb3: rgba(168, 85, 247, 0.16);
+  --gold-line: rgba(186, 210, 245, 0.38);
+  --tint: #cbd5e1;
+
+  /* Dynamic Background Theme Tokens (Silver) */
+  --bg-top: #0c172b;
+  --orb-1: rgba(148, 197, 255, 0.34);
+  --orb-2: rgba(56, 189, 248, 0.22);
+  --orb-3: rgba(168, 85, 247, 0.16);
+  --grid-col: rgba(186, 215, 255, 0.055);
+  --beam-col: rgba(190, 220, 255, 0.14);
 }
 
+* { box-sizing: border-box; }
 html { scroll-padding-top: env(safe-area-inset-top, 0px); }
 
 body {
@@ -42,964 +56,1138 @@ body {
   min-height: 100vh;
   background-color: var(--bg);
   color: var(--txt);
-  font-family: "Noto Sans Khmer", system-ui, sans-serif;
+  font-family: "Kantumruy Pro", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
+  padding: 54px 12px 26px;
   position: relative;
 }
 
-/* === DYNAMIC BACKGROUND LAYERS === */
-.bg-wrap {
+/* =================================================
+   DYNAMIC MULTI-LAYER BACKGROUND SYSTEM
+   ================================================= */
+.bg-stage {
   position: fixed;
   inset: 0;
-  z-index: -2;
+  z-index: -3;
   overflow: hidden;
-  background: radial-gradient(circle at 50% 0%, #111936 0%, #060913 75%);
+  background: radial-gradient(120% 80% at 50% -10%, var(--bg-top) 0%, #060a14 55%, #03050a 100%);
+  transition: background 1s ease;
 }
 
-.bg-grid {
+/* Layer 1: Animated 3D Perspective Market Grid */
+.bg-grid-3d {
   position: absolute;
-  inset: -100%;
-  background-image: 
-    linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px);
-  background-size: 44px 44px;
-  transform: perspective(600px) rotateX(60deg);
-  animation: gridMove 22s linear infinite;
-  pointer-events: none;
+  inset: -45% -60% -20% -60%;
+  background-image:
+    linear-gradient(to right, var(--grid-col) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-col) 1px, transparent 1px);
+  background-size: 52px 52px;
+  transform: perspective(580px) rotateX(62deg);
+  animation: gridScroll 16s linear infinite;
+  -webkit-mask-image: radial-gradient(ellipse 75% 65% at 50% 45%, #000 10%, transparent 78%);
+  mask-image: radial-gradient(ellipse 75% 65% at 50% 45%, #000 10%, transparent 78%);
+  will-change: transform;
 }
 
-@keyframes gridMove {
-  0% { transform: perspective(600px) rotateX(60deg) translateY(0); }
-  100% { transform: perspective(600px) rotateX(60deg) translateY(44px); }
+@keyframes gridScroll {
+  0% { transform: perspective(580px) rotateX(62deg) translateY(0); }
+  100% { transform: perspective(580px) rotateX(62deg) translateY(52px); }
+}
+
+/* Layer 2: Drifting Aurora Orbs */
+.aurora-wrap {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+  transition: transform 0.35s ease-out;
 }
 
 .orb {
   position: absolute;
   border-radius: 50%;
-  filter: blur(75px);
-  opacity: 0.85;
-  transition: background 1.2s ease;
+  filter: blur(85px);
+  opacity: 0.9;
+  transition: background 1.1s ease;
   will-change: transform;
 }
 
 .orb-1 {
-  width: 360px; height: 360px;
-  background: var(--orb1);
-  top: -10%; left: -10%;
-  animation: floatOrb1 16s ease-in-out infinite alternate;
+  width: 440px; height: 440px;
+  background: radial-gradient(circle, var(--orb-1), transparent 70%);
+  top: -14%; left: -12%;
+  animation: drift1 18s ease-in-out infinite alternate;
 }
 
 .orb-2 {
-  width: 320px; height: 320px;
-  background: var(--orb2);
-  bottom: 5%; right: -12%;
-  animation: floatOrb2 20s ease-in-out infinite alternate;
+  width: 400px; height: 400px;
+  background: radial-gradient(circle, var(--orb-2), transparent 70%);
+  bottom: -10%; right: -12%;
+  animation: drift2 22s ease-in-out infinite alternate;
 }
 
 .orb-3 {
-  width: 260px; height: 260px;
-  background: var(--orb3);
-  top: 40%; left: 30%;
-  animation: floatOrb3 14s ease-in-out infinite alternate;
+  width: 340px; height: 340px;
+  background: radial-gradient(circle, var(--orb-3), transparent 70%);
+  top: 38%; left: 32%;
+  animation: drift3 16s ease-in-out infinite alternate;
 }
 
-@keyframes floatOrb1 {
+@keyframes drift1 {
   0% { transform: translate(0, 0) scale(1); }
-  50% { transform: translate(110px, 80px) scale(1.18); }
-  100% { transform: translate(40px, 160px) scale(0.92); }
+  50% { transform: translate(120px, 70px) scale(1.22); }
+  100% { transform: translate(45px, 160px) scale(0.92); }
 }
-@keyframes floatOrb2 {
+@keyframes drift2 {
   0% { transform: translate(0, 0) scale(1); }
-  50% { transform: translate(-120px, -90px) scale(1.22); }
-  100% { transform: translate(-50px, -170px) scale(0.9); }
+  50% { transform: translate(-130px, -85px) scale(1.18); }
+  100% { transform: translate(-45px, -165px) scale(0.9); }
 }
-@keyframes floatOrb3 {
+@keyframes drift3 {
   0% { transform: translate(0, 0) scale(0.9); }
-  50% { transform: translate(-70px, 60px) scale(1.15); }
-  100% { transform: translate(80px, -60px) scale(1.05); }
+  50% { transform: translate(-80px, 65px) scale(1.2); }
+  100% { transform: translate(90px, -55px) scale(1.04); }
 }
 
-#particles {
+/* Layer 3: Sweeping Diagonal Light Beams */
+.beam {
+  position: absolute;
+  top: -30%;
+  width: 32%;
+  height: 170%;
+  background: linear-gradient(90deg, transparent, var(--beam-col), transparent);
+  filter: blur(36px);
+  transform: rotate(22deg);
+  pointer-events: none;
+  opacity: 0.65;
+  animation: beamSweep 14s ease-in-out infinite alternate;
+}
+.beam-2 {
+  width: 22%;
+  opacity: 0.4;
+  animation: beamSweep 19s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes beamSweep {
+  0% { left: -35%; }
+  100% { left: 105%; }
+}
+
+/* Market Pulse Overlay (flashes subtly on live price tick up/down) */
+.market-pulse {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.9s ease-out;
+}
+.market-pulse.up-flash {
+  background: radial-gradient(circle at 50% 35%, rgba(34, 211, 138, 0.22), transparent 68%);
+  opacity: 1;
+}
+.market-pulse.dn-flash {
+  background: radial-gradient(circle at 50% 35%, rgba(255, 107, 107, 0.22), transparent 68%);
+  opacity: 1;
+}
+
+/* Layer 4: Interactive Particle & Constellation Canvas */
+#bgCanvas {
   position: fixed;
   inset: 0;
   z-index: -1;
   pointer-events: none;
 }
 
-/* === UI & GLASSMORPHISM === */
-.w {
-  max-width: 520px;
-  margin: 0 auto;
-  padding: 16px;
-  position: relative;
-  z-index: 1;
+/* Subtle Film Grain for Luxury Depth */
+.bg-noise {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.03;
+  background-image: radial-gradient(rgba(255,255,255,0.6) 1px, transparent 0);
+  background-size: 24px 24px;
 }
 
-.tabs {
+/* =================================================
+   UI COMPONENTS (K-SNR ហាងឆេង GLASSMORPHISM)
+   ================================================= */
+.back-btn {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 12px);
+  left: 12px;
+  z-index: 10;
+  padding: 7px 14px;
+  border-radius: 99px;
+  background: rgba(12, 18, 30, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: var(--txt);
+  font: 600 13px "Kantumruy Pro", sans-serif;
+  text-decoration: none;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: border-color 0.2s, transform 0.2s;
+}
+.back-btn:hover { border-color: var(--tint); transform: translateY(-1px); }
+
+.shell {
+  max-width: 470px;
+  margin: 0 auto;
+  background: var(--panel);
+  border: 1px solid var(--gold-line);
+  border-radius: 22px;
+  padding: 18px 16px 16px;
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.6),
+    0 0 40px color-mix(in srgb, var(--tint) 10%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  position: relative;
+  z-index: 1;
+  transition: border-color 0.5s ease, box-shadow 0.5s ease;
+}
+
+.top-bar {
   display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 10px;
   margin-bottom: 14px;
 }
 
-.tabs button {
-  flex: 1;
-  padding: 11px;
-  border: 1px solid var(--line);
-  background: var(--card);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  color: var(--txt);
-  border-radius: 14px;
-  font: 600 16px inherit;
-  cursor: pointer;
-  transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 18px;
+  font-weight: 700;
+  color: #fff;
 }
 
-.tabs button:hover {
-  transform: translateY(-2px);
-  border-color: color-mix(in srgb, var(--tint) 60%, transparent);
+.coin-ico {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 212, 59, 0.16);
+  border: 1px solid rgba(255, 212, 59, 0.4);
+  font-size: 13px;
+  font-weight: 700;
+  font-family: "JetBrains Mono", monospace;
+  color: var(--gold);
+  box-shadow: 0 0 14px rgba(255, 212, 59, 0.2);
+}
+body[data-m="silver"] .coin-ico {
+  background: rgba(203, 213, 225, 0.16);
+  border-color: rgba(203, 213, 225, 0.4);
+  color: var(--sil);
+  box-shadow: 0 0 14px rgba(186, 210, 245, 0.2);
 }
 
-.tabs button.on {
-  color: #1a1200;
-  border-color: transparent;
-  box-shadow: 0 6px 22px color-mix(in srgb, var(--tint) 50%, transparent);
-}
-
-#tg.on { background: linear-gradient(135deg, #ffe066, #f5a623); }
-#ts.on { background: linear-gradient(135deg, #f0f6ff, #9db4e0); }
-
-.hero-card {
-  background: linear-gradient(160deg, color-mix(in srgb, var(--tint) 16%, rgba(21,29,54,0.65)), rgba(15,21,40,0.55));
-  border: 1px solid color-mix(in srgb, var(--tint) 45%, var(--line));
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border-radius: 20px;
-  padding: 18px 14px 14px;
-  margin-bottom: 14px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.15);
-  position: relative;
-  overflow: hidden;
-  transition: border-color 0.4s ease, box-shadow 0.4s ease;
-}
-
-.hero-card::after {
-  content: "";
-  position: absolute;
-  top: 0; left: -150%;
-  width: 120%; height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.07), transparent);
-  transform: skewX(-25deg);
-  animation: sweep 7s ease-in-out infinite;
-  pointer-events: none;
-}
-
-@keyframes sweep {
-  0%, 55% { left: -150%; }
-  100% { left: 150%; }
-}
-
-.live-badge {
-  display: inline-flex;
+.top-actions {
+  display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--up);
-  background: rgba(74, 222, 128, 0.12);
-  border: 1px solid rgba(74, 222, 128, 0.3);
-  padding: 3px 10px;
-  border-radius: 99px;
 }
 
-.dot {
-  width: 7px; height: 7px;
-  background: var(--up);
-  border-radius: 50%;
-  box-shadow: 0 0 8px var(--up);
-  animation: pulseDot 1.5s infinite;
+.ico-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--mut);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.ico-btn:hover { color: var(--txt); border-color: var(--tint); }
+.ico-btn.loading svg { animation: spin 0.7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 4px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  margin-bottom: 16px;
 }
 
-@keyframes pulseDot {
-  0%, 100% { transform: scale(1); opacity: 1; }
-  50% { transform: scale(1.4); opacity: 0.45; }
+.tabs button {
+  padding: 9px 8px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--mut);
+  font: 600 14px "Kantumruy Pro", sans-serif;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: all 0.25s;
+}
+.tabs button:hover { color: var(--txt); }
+#tg.on {
+  background: linear-gradient(135deg, #ffd43b, #e59e1a);
+  color: #161002;
+  box-shadow: 0 4px 16px rgba(245, 185, 53, 0.35);
+}
+#ts.on {
+  background: linear-gradient(135deg, #f8fafc, #b6c5dc);
+  color: #0f172a;
+  box-shadow: 0 4px 16px rgba(182, 197, 220, 0.35);
 }
 
-.big {
+.hero {
   text-align: center;
-  margin: 8px 0 4px;
-  font: 700 46px "JetBrains Mono", monospace;
-  color: var(--gold);
-  text-shadow: 0 0 24px color-mix(in srgb, var(--tint) 45%, transparent);
-  transition: transform 0.25s ease, color 0.3s ease;
+  padding: 4px 0 16px;
 }
 
-.flash-up { animation: flashUp 0.8s ease; }
-.flash-dn { animation: flashDn 0.8s ease; }
+.big-price {
+  font: 700 clamp(38px, 11vw, 50px) "JetBrains Mono", monospace;
+  letter-spacing: -0.02em;
+  color: var(--gold);
+  line-height: 1.15;
+  text-shadow: 0 0 28px rgba(255, 212, 59, 0.24);
+  transition: transform 0.2s;
+}
+body[data-m="silver"] .big-price {
+  color: var(--sil);
+  text-shadow: 0 0 28px rgba(190, 215, 255, 0.28);
+}
 
+.flash-up { animation: flashUp 0.65s ease; }
+.flash-dn { animation: flashDn 0.65s ease; }
 @keyframes flashUp {
-  0%, 100% { transform: scale(1); }
-  40% { transform: scale(1.04); text-shadow: 0 0 32px var(--up); }
+  40% { transform: scale(1.035); text-shadow: 0 0 26px rgba(34, 211, 138, 0.65); }
 }
 @keyframes flashDn {
-  0%, 100% { transform: scale(1); }
-  40% { transform: scale(0.97); text-shadow: 0 0 32px var(--dn); }
+  40% { transform: scale(0.975); text-shadow: 0 0 26px rgba(255, 107, 107, 0.65); }
 }
 
-.chg { text-align: center; font: 600 16px "JetBrains Mono", monospace; }
+.chg-line {
+  margin-top: 6px;
+  font: 600 15px "JetBrains Mono", monospace;
+}
 .up { color: var(--up); }
 .dn { color: var(--dn); }
-.ts { text-align: center; color: var(--mut); font-size: 12px; margin: 6px 0 2px; }
 
-.g {
+.meta-line {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--mut);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--up);
+  box-shadow: 0 0 8px var(--up);
+  animation: pulse 1.6s infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(1.35); }
+}
+
+.grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
 }
 
-.c {
-  background: linear-gradient(145deg, color-mix(in srgb, var(--tint) 14%, var(--card)), var(--card));
-  border: 1px solid color-mix(in srgb, var(--tint) 38%, var(--line));
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border-radius: 15px;
-  padding: 13px 10px;
-  text-align: center;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
-  transition: transform 0.25s ease, border-color 0.3s ease, box-shadow 0.25s ease;
-}
-
-.c:hover {
-  transform: translateY(-3px);
-  border-color: color-mix(in srgb, var(--tint) 75%, var(--line));
-  box-shadow: 0 10px 24px color-mix(in srgb, var(--tint) 18%, rgba(0,0,0,0.4));
-}
-
-.c small { display: block; color: var(--mut); font-size: 13px; }
-.c b {
-  display: block;
-  font: 700 20px "JetBrains Mono", monospace;
-  color: var(--gold);
-  margin: 5px 0 3px;
-}
-body[data-m="silver"] .c b { color: var(--sil); }
-.c i {
-  font: 500 13px "JetBrains Mono", monospace;
-  font-style: normal;
-  color: #2dd4bf;
-}
-
-.box {
-  margin-top: 14px;
-  background: linear-gradient(145deg, rgba(45, 212, 191, 0.1), var(--card));
-  border: 1px solid rgba(45, 212, 191, 0.3);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border-radius: 16px;
-  padding: 14px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
-}
-
-.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; }
-.row label { flex: 1; min-width: 110px; font-size: 12px; color: var(--mut); }
-
-input {
-  width: 100%;
-  box-sizing: border-box;
-  margin-top: 4px;
-  padding: 9px 11px;
-  border-radius: 10px;
-  border: 1px solid var(--line);
-  background: rgba(10, 15, 30, 0.55);
-  color: var(--txt);
-  font: 500 15px "JetBrains Mono", monospace;
-  outline: none;
-  transition: border-color 0.2s;
-}
-input:focus { border-color: var(--tint); }
-
-/* === PRIME BUTTON EFFECTS === */
-.btn-row {
-  display: flex;
-  gap: 10px;
-  margin-top: 12px;
-  flex-wrap: wrap;
-}
-
-.btn-prime {
-  position: relative;
-  flex: 1.25;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 12px 18px;
-  border: 0;
-  border-radius: 13px;
-  background: linear-gradient(135deg, #ffe270 0%, #f5a623 50%, #ff8c00 100%);
-  background-size: 200% auto;
-  color: #1a1100;
-  font: 700 14px "Noto Sans Khmer", system-ui, sans-serif;
-  cursor: pointer;
-  overflow: hidden;
-  box-shadow: 
-    0 6px 20px rgba(245, 166, 35, 0.42),
-    inset 0 1px 1px rgba(255, 255, 255, 0.75);
-  transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
-  animation: primePulse 3s ease-in-out infinite;
-}
-
-body[data-m="silver"] .btn-prime {
-  background: linear-gradient(135deg, #ffffff 0%, #b8d0f8 50%, #7aa2ff 100%);
-  background-size: 200% auto;
-  box-shadow: 
-    0 6px 20px rgba(122, 162, 255, 0.42),
-    inset 0 1px 1px rgba(255, 255, 255, 0.9);
-}
-
-.btn-prime::before {
-  content: "";
-  position: absolute;
-  top: 0; left: -120%;
-  width: 65%; height: 100%;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(255, 255, 255, 0.7),
-    transparent
-  );
-  transform: skewX(-25deg);
-  animation: btnShine 3.2s infinite;
-  pointer-events: none;
-}
-
-@keyframes btnShine {
-  0%, 55% { left: -120%; }
-  100% { left: 160%; }
-}
-
-@keyframes primePulse {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-1.5px); }
-}
-
-.btn-prime:hover {
-  background-position: right center;
-  transform: translateY(-2.5px) scale(1.02);
-  box-shadow: 
-    0 10px 28px color-mix(in srgb, var(--tint) 65%, transparent),
-    inset 0 1px 2px rgba(255, 255, 255, 0.9);
-}
-
-.btn-prime:active {
-  transform: translateY(1px) scale(0.97);
-}
-
-.btn-prime svg {
-  width: 17px;
-  height: 17px;
-  stroke-width: 2.4;
-  transition: transform 0.4s ease;
-}
-
-.btn-prime:hover svg {
-  transform: rotate(90deg);
-}
-
-.btn-prime.loading svg {
-  animation: spinIcon 0.7s linear infinite;
-}
-
-@keyframes spinIcon {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-
-.btn-auto {
-  position: relative;
-  flex: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 12px 15px;
-  border-radius: 13px;
-  background: rgba(15, 23, 42, 0.7);
-  color: var(--txt);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  font: 600 13.5px "Noto Sans Khmer", system-ui, sans-serif;
-  cursor: pointer;
-  backdrop-filter: blur(12px);
-  transition: all 0.3s ease;
-}
-
-.btn-auto.active {
-  border-color: rgba(74, 222, 128, 0.5);
-  background: linear-gradient(145deg, rgba(74, 222, 128, 0.14), rgba(15, 23, 42, 0.8));
-  box-shadow: 0 0 18px rgba(74, 222, 128, 0.18), inset 0 0 8px rgba(74, 222, 128, 0.08);
-}
-
-.btn-auto:hover {
-  border-color: var(--tint);
-  transform: translateY(-2px);
-}
-
-.btn-auto:active {
-  transform: scale(0.97);
-}
-
-.auto-led {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #64748b;
-  transition: all 0.3s ease;
-}
-
-.btn-auto.active .auto-led {
-  background: var(--up);
-  box-shadow: 0 0 10px var(--up);
-  animation: pulseDot 1.4s infinite;
-}
-
-.ripple {
-  position: absolute;
-  border-radius: 50%;
-  transform: scale(0);
-  animation: rippleEffect 0.6s linear;
-  background-color: rgba(255, 255, 255, 0.55);
-  pointer-events: none;
-}
-
-@keyframes rippleEffect {
-  to {
-    transform: scale(4);
-    opacity: 0;
-  }
-}
-
-/* === HISTORY CHART + DATE LOOKUP === */
-.hist { margin-top: 14px; }
-.rng {
-  display: flex;
-  padding: 4px;
-  gap: 4px;
-  border: 1px solid var(--line);
+.card {
   background: var(--card);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border-radius: 14px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  padding: 12px 10px;
+  text-align: center;
+  backdrop-filter: blur(10px);
+  transition: border-color 0.2s, transform 0.2s;
 }
+.card:hover { border-color: color-mix(in srgb, var(--tint) 45%, transparent); transform: translateY(-1px); }
+
+.card small { display: block; font-size: 12px; color: var(--mut); }
+.card b {
+  display: block;
+  margin: 5px 0 3px;
+  font: 700 19px "JetBrains Mono", monospace;
+  color: var(--gold);
+}
+.card b.hi-val { color: var(--up); }
+.card b.lo-val { color: var(--dn); }
+.card i { font: 500 12px "JetBrains Mono", monospace; font-style: normal; color: #94a3b8; }
+
+.rng {
+  margin-top: 14px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  padding: 4px;
+  background: rgba(10, 16, 28, 0.72);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
 .rng button {
-  flex: 1;
-  padding: 10px 0;
+  padding: 8px 0;
   border: 1px solid transparent;
-  border-radius: 11px;
+  border-radius: 8px;
   background: transparent;
   color: var(--mut);
-  font: 700 14px "JetBrains Mono", monospace;
+  font: 700 13px "JetBrains Mono", monospace;
   cursor: pointer;
-  transition: all .25s ease;
+  transition: all 0.2s;
 }
-.rng button:hover {
-  color: var(--txt);
-}
+.rng button:hover { color: var(--txt); }
 .rng button.on {
-  color: #2dd4bf;
-  background: rgba(45, 212, 191, .16);
-  border-color: rgba(45, 212, 191, .5);
-  box-shadow: 0 0 14px rgba(45, 212, 191, .15);
+  color: var(--teal);
+  background: rgba(34, 211, 238, 0.12);
+  border-color: rgba(34, 211, 238, 0.45);
 }
-.chart {
+
+.chart-box {
   position: relative;
   margin-top: 10px;
-  height: 175px;
+  height: 155px;
+  background: rgba(10, 16, 28, 0.7);
   border: 1px solid var(--line);
-  background: var(--card);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border-radius: 16px;
+  border-radius: 14px;
   overflow: hidden;
   touch-action: pan-y;
 }
-.chart svg { width: 100%; height: 100%; display: block; }
-.chart .cap {
+.chart-box svg { width: 100%; height: 100%; display: block; }
+
+.chart-cap {
   position: absolute;
   top: 8px;
   left: 12px;
   right: 12px;
   display: flex;
   justify-content: space-between;
-  font: 600 12px "JetBrains Mono", monospace;
+  font: 600 11.5px "JetBrains Mono", monospace;
   pointer-events: none;
   z-index: 2;
 }
-.chart .cm {
+
+.chart-msg {
   position: absolute;
   inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  text-align: center;
-  padding: 0 20px;
   color: var(--mut);
   font-size: 12px;
   pointer-events: none;
 }
-.dl { display: flex; gap: 10px; margin-top: 10px; }
-.dl input {
-  margin: 0;
-  flex: 1;
-  height: 46px;
-  border-radius: 14px;
-  color-scheme: dark;
-  background: var(--card);
-  cursor: pointer;
+
+.dl-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
 }
-.dl .btn-prime { flex: none; width: 54px; padding: 0; animation: none; }
+
+.dl-row input[type="date"] {
+  flex: 1;
+  height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(10, 16, 28, 0.78);
+  color: var(--txt);
+  font: 500 14px "JetBrains Mono", monospace;
+  color-scheme: dark;
+  outline: none;
+}
+.dl-row input[type="date"]:focus { border-color: var(--tint); }
+
+.search-btn {
+  width: 50px;
+  height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #ffd43b, #f59e0b);
+  color: #1a1200;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(245, 158, 11, 0.35);
+  transition: transform 0.15s;
+}
+.search-btn:active { transform: scale(0.95); }
+
 #dres {
   margin-top: 10px;
-  font-size: 13px;
+  font-size: 12.5px;
   color: var(--mut);
   text-align: center;
-  min-height: 18px;
 }
-#dres .c {
-  text-align: left;
+
+.dres-card {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 10px;
+  text-align: left;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 11px 13px;
+}
+.dres-card b {
+  display: block;
+  font: 700 18px "JetBrains Mono", monospace;
+  color: var(--gold);
+  margin: 2px 0;
+}
+
+.settings {
+  margin-top: 12px;
+  background: rgba(10, 16, 28, 0.84);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px;
+  display: none;
+}
+.settings.open { display: block; }
+
+.set-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 8px;
-  padding: 12px 14px;
 }
-#dres .c b { display: inline-block; margin: 2px 0; font-size: 19px; }
-
-#msg { font-size: 12px; color: var(--mut); margin-top: 9px; min-height: 16px; }
-.note { font-size: 11px; color: var(--mut); margin-top: 12px; line-height: 1.55; text-align: center; }
-</style>
-<!-- DESIGN REFRESH: gold-leaf on lacquer -->
-<link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
-<style id="design-refresh">
-/* Tokens: lacquer #0c0a07 · gold leaf #e6b94f · silver #cdd8ea · jade #5fd39a · cinnabar #ff7b6b */
-:root{
-  --bg:#0c0a07; --card:rgba(30,24,16,.62); --line:rgba(255,236,190,.11);
-  --txt:#f7f1e3; --mut:#a79d89; --gold:#f0c660; --acc:#e6b94f; --tint:#e6b94f;
-  --up:#5fd39a; --dn:#ff7b6b;
-  --orb1:rgba(230,185,79,.20); --orb2:rgba(200,120,40,.12); --orb3:rgba(95,211,154,.07);
+.set-field { font-size: 11.5px; color: var(--mut); }
+.set-field.full { grid-column: 1 / -1; margin-top: 2px; }
+.set-field input {
+  width: 100%;
+  margin-top: 4px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: rgba(0, 0, 0, 0.38);
+  color: var(--txt);
+  font: 500 13.5px "JetBrains Mono", monospace;
+  outline: none;
 }
-body[data-m="silver"]{ --tint:#a9bddf; --acc:#cdd8ea; --orb1:rgba(150,175,225,.20); --orb2:rgba(120,150,210,.12); --orb3:rgba(190,170,230,.08); }
-body{ font-family:"Kantumruy Pro","Noto Sans Khmer",system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
-::selection{ background:color-mix(in srgb,var(--tint) 45%,transparent); color:#fff; }
+.set-field input:focus { border-color: var(--tint); }
 
-/* Quieter background: one soft glow, no tilted grid */
-.bg-wrap{ background:radial-gradient(120% 70% at 50% -10%, #231a0c 0%, #0c0a07 65%); }
-.bg-grid{ opacity:.35; animation:none; }
-.orb{ filter:blur(90px); opacity:.7; animation-duration:40s !important; }
+.set-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
 
-/* Tabs: one segmented control */
-.tabs{ gap:0; padding:4px; background:rgba(255,255,255,.04); border:1px solid var(--line); border-radius:16px; }
-.tabs button{ background:transparent; border:0; border-radius:12px; backdrop-filter:none; font:600 15px "Kantumruy Pro","Noto Sans Khmer",sans-serif; color:var(--mut); }
-.tabs button:hover{ transform:none; color:var(--txt); }
-.tabs button.on{ color:#1a1304; box-shadow:0 4px 16px color-mix(in srgb,var(--tint) 35%,transparent); }
-#tg.on{ background:linear-gradient(135deg,#f6d77a,#d9a53a); }
-#ts.on{ background:linear-gradient(135deg,#f4f8ff,#aebfdc); }
+.set-btn {
+  flex: 1;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--txt);
+  font: 600 12.5px "Kantumruy Pro", sans-serif;
+  cursor: pointer;
+}
+.set-btn.primary {
+  background: linear-gradient(135deg, #ffd43b, #e59e1a);
+  color: #161002;
+  border: 0;
+}
+.set-btn.on {
+  border-color: rgba(34, 211, 138, 0.45);
+  color: var(--up);
+  background: rgba(34, 211, 138, 0.1);
+}
 
-/* Hero: the memorable element — engraved gold-leaf price */
-.hero-card{ border-radius:24px; padding:26px 16px 18px; background:linear-gradient(180deg,rgba(40,31,18,.72),rgba(20,16,10,.6));
-  border:1px solid color-mix(in srgb,var(--tint) 38%,var(--line));
-  box-shadow:0 18px 44px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,240,200,.14); }
-.hero-card::after{ display:none; }
-.big{ font-size:clamp(40px,12vw,54px); letter-spacing:-.02em; font-weight:700;
-  background:linear-gradient(180deg,#fff3c4 0%,#f0c660 48%,#b9842a 100%);
-  -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; color:transparent; text-shadow:none;
-  filter:drop-shadow(0 2px 18px color-mix(in srgb,var(--tint) 30%,transparent)); }
-body[data-m="silver"] .big{ background:linear-gradient(180deg,#ffffff 0%,#cdd8ea 50%,#8497bb 100%); -webkit-background-clip:text; background-clip:text; }
-.live-badge{ font-size:12px; }
+#statusMsg {
+  margin-top: 8px;
+  font-size: 11.5px;
+  color: var(--mut);
+  text-align: center;
+  min-height: 15px;
+}
 
-/* Cards: flat, calm, readable */
-.c{ border-radius:14px; background:var(--card); border:1px solid var(--line); box-shadow:none; padding:14px 10px; }
-.c:hover{ transform:none; border-color:color-mix(in srgb,var(--tint) 55%,var(--line)); box-shadow:none; }
-.c small{ color:var(--mut); }
-.c i{ color:var(--acc); }
-.box{ border-radius:18px; background:var(--card); border:1px solid var(--line); box-shadow:none; }
-input{ border-radius:12px; background:rgba(0,0,0,.35); }
-input:focus{ box-shadow:0 0 0 3px color-mix(in srgb,var(--tint) 25%,transparent); }
+.foot-note {
+  margin-top: 12px;
+  font-size: 11px;
+  color: var(--mut);
+  text-align: center;
+  line-height: 1.55;
+}
 
-/* Buttons: no idle pulse or shine */
-.btn-prime{ animation:none; border-radius:14px; background:linear-gradient(135deg,#f6d77a,#d9a53a); box-shadow:0 6px 18px rgba(217,165,58,.28), inset 0 1px 0 rgba(255,255,255,.6); }
-.btn-prime::before{ display:none; }
-.btn-prime:hover{ transform:translateY(-1px); }
-.btn-prime:active{ transform:scale(.98); }
-body[data-m="silver"] .btn-prime{ background:linear-gradient(135deg,#ffffff,#aebfdc); box-shadow:0 6px 18px rgba(150,175,225,.28), inset 0 1px 0 #fff; }
-
-/* Keyboard focus + back link */
-button:focus-visible,input:focus-visible,a:focus-visible{ outline:2px solid var(--tint); outline-offset:2px; }
-body > a[href="index.html"]{ transition:border-color .2s,background .2s; }
-body > a[href="index.html"]:hover{ border-color:var(--tint) !important; background:rgba(30,24,16,.85) !important; }
-.note{ font-size:12px; }
-
-@media (prefers-reduced-motion:reduce){ *,*::before,*::after{ animation:none !important; transition:none !important; } }
+@media (prefers-reduced-motion: reduce) {
+  .bg-grid-3d, .orb, .beam, .live-dot { animation: none !important; }
+}
 </style>
-
 </head>
 <body>
-<a href="index.html" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);left:12px;z-index:5;padding:8px 14px;border-radius:99px;background:rgba(21,29,54,.7);border:1px solid rgba(255,255,255,.15);color:#f0f4ff;font:600 13px 'Noto Sans Khmer',system-ui,sans-serif;text-decoration:none;backdrop-filter:blur(10px)">← Por ICT</a>
 
-<div class="bg-wrap">
-  <div class="bg-grid"></div>
-  <div class="orb orb-1"></div>
-  <div class="orb orb-2"></div>
-  <div class="orb orb-3"></div>
+<!-- DYNAMIC MULTI-LAYER BACKGROUND -->
+<div class="bg-stage" aria-hidden="true">
+  <div class="bg-grid-3d"></div>
+  <div class="aurora-wrap" id="auroraWrap">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+  <div class="beam"></div>
+  <div class="beam beam-2"></div>
 </div>
-<canvas id="particles"></canvas>
+<div class="market-pulse" id="marketPulse" aria-hidden="true"></div>
+<canvas id="bgCanvas" aria-hidden="true"></canvas>
+<div class="bg-noise" aria-hidden="true"></div>
 
-<div class="w">
-  <div class="tabs">
-    <button id="tg" class="on">មាស (XAU/USD)</button>
-    <button id="ts">ប្រាក់ (XAG/USD)</button>
-  </div>
+<a class="back-btn" href="index.html">← Por ICT</a>
 
-  <div class="hero-card">
-    <div style="text-align:center">
-      <span class="live-badge"><span class="dot"></span> ទីផ្សារអន្តរជាតិផ្ទាល់ (LIVE SPOT)</span>
+<div class="shell">
+  <div class="top-bar">
+    <div class="brand">
+      <span class="coin-ico" id="coinIco">Au</span>
+      <span id="metalTitle">មាស (Gold)</span>
     </div>
-    <div class="big" id="price">-</div>
-    <div class="chg" id="chg"></div>
-    <div class="ts" id="ts2"></div>
-  </div>
-
-  <div class="g" id="grid"></div>
-
-  <div class="g" style="margin-top:10px">
-    <div class="c"><small>ខ្ពស់បំផុត (ថ្ងៃនេះ)</small><b class="up" id="hi" style="color:var(--up)">-</b></div>
-    <div class="c"><small>ទាបបំផុត (ថ្ងៃនេះ)</small><b id="lo" style="color:var(--dn)">-</b></div>
-  </div>
-
-  <div class="hist">
-    <div class="rng" id="rng">
-      <button data-r="1D" class="on">1D</button>
-      <button data-r="1W">1W</button>
-      <button data-r="1M">1M</button>
-      <button data-r="1Y">1Y</button>
-    </div>
-    <div class="chart" id="chartBox">
-      <svg id="svg" viewBox="0 0 480 175" preserveAspectRatio="none"></svg>
-      <div class="cap"><span id="cLo"></span><span id="cChg"></span></div>
-      <div class="cm" id="cmsg">កំពុងទាញយកក្រាហ្វ...</div>
-    </div>
-    <div class="dl">
-      <input type="date" id="dt">
-      <button class="btn-prime" id="dbtn" aria-label="ស្វែងរក">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-      </button>
-    </div>
-    <div id="dres">ជ្រើសរើសថ្ងៃ ដើម្បីមើលតម្លៃក្នុងអតីតកាល</div>
-  </div>
-
-  <div class="box">
-    <div class="row">
-      <label>តម្លៃ Spot USD / អោន (oz)<input id="in" type="number" step="0.01" inputmode="decimal"></label>
-      <label>អត្រាប្រាក់រៀល (៛ / 1 USD)<input id="fx" type="number" step="1" inputmode="numeric"></label>
-    </div>
-    <div class="btn-row">
-      <button class="btn-prime" id="up">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
-          <path d="M3 3v5h5"/>
-          <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
-          <path d="M16 16h5v5"/>
+    <div class="top-actions">
+      <button class="ico-btn" id="refreshBtn" title="ធ្វើបច្ចុប្បន្នភាពឥឡូវនេះ" aria-label="Refresh">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>
+          <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/>
         </svg>
-        <span id="upTxt">ធ្វើបច្ចុប្បន្នភាពឥឡូវនេះ</span>
       </button>
-      <button class="btn-auto active" id="auto">
-        <span class="auto-led"></span>
-        <span id="autoTxt">ស្វ័យប្រវត្តិ៖ 15វិនាទី (បើក)</span>
+      <button class="ico-btn" id="gearBtn" title="កំណត់អត្រាប្តូរប្រាក់ និងប្រភព" aria-label="Settings">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/>
+        </svg>
       </button>
     </div>
-    <div id="msg"></div>
   </div>
 
-  <div class="note">
-    តម្លៃអន្តរជាតិពិតប្រាកដ (Spot XAU/USD & XAG/USD) មិនរួមបញ្ចូលថ្លៃឈ្នួល ឬតម្លៃហាងក្នុងស្រុកទេ<br>
-    1 តម្លឹង = 37.5g · 1 ជី = 3.75g · 1 ហ៊ុន = 0.375g · 1 oz = 31.1035g
+  <div class="tabs">
+    <button id="tg" class="on">Au · ហាងឆេងមាស</button>
+    <button id="ts">Ag · ហាងឆេងប្រាក់</button>
+  </div>
+
+  <div class="hero">
+    <div class="big-price" id="price">...</div>
+    <div class="chg-line" id="chg"></div>
+    <div class="meta-line">
+      <span class="live-dot"></span>
+      <span id="ts2">កំពុងភ្ជាប់ទៅទីផ្សារ Spot...</span>
+    </div>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="grid" style="margin-top:10px">
+    <div class="card"><small>ខ្ពស់</small><b class="hi-val" id="hi">-</b></div>
+    <div class="card"><small>ទាប</small><b class="lo-val" id="lo">-</b></div>
+  </div>
+
+  <div class="rng" id="rng">
+    <button data-r="1D" class="on">1D</button>
+    <button data-r="1W">1W</button>
+    <button data-r="1M">1M</button>
+    <button data-r="1Y">1Y</button>
+  </div>
+
+  <div class="chart-box" id="chartBox">
+    <svg id="svg" viewBox="0 0 480 155" preserveAspectRatio="none"></svg>
+    <div class="chart-cap"><span id="cLo"></span><span id="cChg"></span></div>
+    <div class="chart-msg" id="cmsg">កំពុងទាញយកក្រាហ្វ...</div>
+  </div>
+
+  <div class="dl-row">
+    <input type="date" id="dt">
+    <button class="search-btn" id="dbtn" aria-label="ស្វែងរកតម្លៃចាស់">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>
+      </svg>
+    </button>
+  </div>
+  <div id="dres"></div>
+
+  <!-- ផ្ទាំងកំណត់បន្ថែម -->
+  <div class="settings" id="settingsBox">
+    <div class="set-grid">
+      <label class="set-field">តម្លៃ Spot USD / oz
+        <input id="in" type="number" step="0.01" inputmode="decimal">
+      </label>
+      <label class="set-field">អត្រាប្រាក់រៀល (៛ / $1)
+        <input id="fx" type="number" step="1" inputmode="numeric">
+      </label>
+      <label class="set-field full">TwelveData API Key (ស្រេចចិត្ត — ឥតគិតថ្លៃ សម្រាប់ Spot ផ្ទាល់ 100%)
+        <input id="tdKey" type="text" placeholder="បិទភ្ជាប់ Key ពី twelvedata.com (បើមាន)">
+      </label>
+    </div>
+    <div class="set-actions">
+      <button class="set-btn primary" id="saveSetBtn">រក្សាទុក &amp; ធ្វើបច្ចុប្បន្នភាព</button>
+      <button class="set-btn on" id="autoBtn">ស្វ័យប្រវត្តិ៖ 15វិនាទី (បើក)</button>
+    </div>
+    <div id="statusMsg"></div>
+  </div>
+
+  <div class="foot-note">
+    តម្លៃអន្តរជាតិ (Spot) មិនរួមបញ្ចូលថ្លៃឈ្នួល ឬតម្លៃហាងក្នុងស្រុកទេ · 1 តម្លឹង = 37.5g · 1 ជី = 3.75g · 1 ហ៊ុន = 0.375g
   </div>
 </div>
 
 <script>
-const OZ = 31.1035;
+const OZ = 31.1034768;
 const SYM = { gold: "XAU", silver: "XAG" };
-const S = {
-  gold: { p: 4118.83, ch: 50.90, pc: 1.25, hi: 4147.03, lo: 4026.96 },
-  silver: { p: 52.48, ch: 0.66, pc: 1.28, hi: 53.58, lo: 51.28 },
-  fx: 4065,
-  t: "Live Spot"
-};
-let cur = "gold", timer = null, range = "1D";
-let activePts = [];
+const STORAGE_KEY = "kh_hangcheng_spot_v1";
+const TICKS_KEY = "kh_hangcheng_ticks_v1";
+const getDayKey = () => new Date().toISOString().slice(0, 10);
 
 try {
-  const x = JSON.parse(localStorage.getItem("khgold_spot") || "null");
-  if (x && x.gold && x.silver) Object.assign(S, x);
+  ["khgold_spot", "khgold_spot_v2", "khgold_spot_v3", "khgold_spot_v4", "khgold_spot_v5", "khgold_spot_v6"].forEach(k => localStorage.removeItem(k));
+} catch (e) {}
+
+const S = {
+  gold: { p: 0, prevClose: 0, ch: 0, pc: 0, hi: 0, lo: 0, dayKey: getDayKey(), src: "" },
+  silver: { p: 0, prevClose: 0, ch: 0, pc: 0, hi: 0, lo: 0, dayKey: getDayKey(), src: "" },
+  fx: 4100,
+  tdKey: "",
+  t: "កំពុងភ្ជាប់ទៅទីផ្សារ Spot..."
+};
+
+let cur = "gold", range = "1D", timer = null;
+let activePts = [], isFetching = false;
+
+try {
+  const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+  if (saved) {
+    const today = getDayKey();
+    for (const k of ["gold", "silver"]) {
+      if (saved[k]?.p > 0) {
+        S[k].p = saved[k].p;
+        S[k].prevClose = saved[k].prevClose || saved[k].p;
+        S[k].src = saved[k].src || "";
+        if (saved[k].dayKey === today) {
+          S[k].hi = saved[k].hi || saved[k].p;
+          S[k].lo = saved[k].lo || saved[k].p;
+          S[k].ch = saved[k].ch || 0;
+          S[k].pc = saved[k].pc || 0;
+        } else {
+          S[k].hi = saved[k].p;
+          S[k].lo = saved[k].p;
+        }
+        S[k].dayKey = today;
+      }
+    }
+    if (saved.fx > 0) S.fx = saved.fx;
+    if (saved.tdKey) S.tdKey = saved.tdKey;
+    if (saved.t) S.t = saved.t;
+  }
 } catch (e) {}
 
 const $ = id => document.getElementById(id);
-const usd = (v, d) => "$" + Number(v).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+const usd = (v, d = 2) => (!v || !isFinite(v)) ? "-" : "$" + Number(v).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
 const khr = v => {
+  if (!v || !isFinite(v)) return "-";
   const r = Math.round(v);
   return r >= 1e6 ? (r / 1e6).toFixed(2) + "M ៛" : r.toLocaleString("en-US") + " ៛";
 };
 
+function triggerBgPulse(dir) {
+  const el = $("marketPulse");
+  if (!el || dir === 0) return;
+  el.classList.remove("up-flash", "dn-flash");
+  void el.offsetWidth;
+  el.classList.add(dir > 0 ? "up-flash" : "dn-flash");
+  spawnShockwave(dir);
+  setTimeout(() => el.classList.remove("up-flash", "dn-flash"), 950);
+}
+
 function render(flashDir = 0) {
   const m = S[cur], d = cur === "gold" ? 2 : 3, u = m.ch >= 0;
-  const priceEl = $("price");
-  priceEl.textContent = usd(m.p, d);
-  priceEl.style.color = cur === "gold" ? "var(--gold)" : "var(--sil)";
   document.body.dataset.m = cur;
+  $("coinIco").textContent = cur === "gold" ? "Au" : "Ag";
+  $("metalTitle").textContent = cur === "gold" ? "មាស (Gold)" : "ប្រាក់ (Silver)";
+  $("tg").classList.toggle("on", cur === "gold");
+  $("ts").classList.toggle("on", cur === "silver");
 
-  if (flashDir !== 0) {
+  const priceEl = $("price");
+  priceEl.textContent = m.p > 0 ? usd(m.p, d) : "...";
+  if (flashDir !== 0 && m.p > 0) {
     priceEl.classList.remove("flash-up", "flash-dn");
     void priceEl.offsetWidth;
     priceEl.classList.add(flashDir > 0 ? "flash-up" : "flash-dn");
+    triggerBgPulse(flashDir);
   }
 
-  $("chg").className = "chg " + (u ? "up" : "dn");
-  $("chg").textContent = (u ? "▲ +" : "▼ ") + m.ch.toFixed(2) + " (" + m.pc.toFixed(2) + "%)";
-  $("ts2").textContent = S.t;
+  if (m.p > 0) {
+    $("chg").className = "chg-line " + (u ? "up" : "dn");
+    const chTxt = (u ? "▲ +" : "▼ ") + m.ch.toFixed(2);
+    const pcTxt = "(" + (u ? "+" : "") + m.pc.toFixed(2) + "%)";
+    $("chg").textContent = `${chTxt} ${pcTxt} · 1D`;
+  } else {
+    $("chg").textContent = "";
+  }
 
-  const u2 = [
-    ["អោន (1 oz)", OZ],
-    ["តម្លឹង (37.5g)", 37.5],
-    ["ជី (3.75g)", 3.75],
-    ["ហ៊ុន (0.375g)", 0.375],
-    ["ក្រាម (1g)", 1],
-    ["គីឡូ (1kg)", 1000]
+  $("ts2").textContent = m.src ? `${S.t} · ${m.src}` : S.t;
+
+  const units = [
+    ["អោន (oz)", OZ, cur === "gold" ? 0 : 2],
+    ["តម្លឹង (37.5g)", 37.5, cur === "gold" ? 0 : 2],
+    ["ជី (3.75g)", 3.75, 2],
+    ["ហ៊ុន (0.375g)", 0.375, 2],
+    ["ក្រាម (1g)", 1, 2],
+    ["គីឡូ (1kg)", 1000, 0]
   ];
-  $("grid").innerHTML = u2.map(([n, g]) => {
-    const v = m.p * g / OZ;
-    return `<div class="c"><small>${n}</small><b>${usd(v, v < 10 ? 2 : v < 1000 ? 2 : 0)}</b><i>${khr(v * S.fx)}</i></div>`;
+  $("grid").innerHTML = units.map(([name, g, dec]) => {
+    const v = m.p > 0 ? (m.p * g / OZ) : 0;
+    return `<div class="card"><small>${name}</small><b>${v > 0 ? usd(v, dec) : "-"}</b><i>${v > 0 ? khr(v * S.fx) : "-"}</i></div>`;
   }).join("");
 
-  $("hi").textContent = usd(m.hi, d);
-  $("lo").textContent = usd(m.lo, d);
-  $("in").value = m.p;
-  $("fx").value = S.fx;
-  $("tg").classList.toggle("on", cur === "gold");
-  $("ts").classList.toggle("on", cur === "silver");
+  $("hi").textContent = m.hi > 0 ? usd(m.hi, d) : "-";
+  $("lo").textContent = m.lo > 0 ? usd(m.lo, d) : "-";
+
+  $("in").step = cur === "gold" ? "0.01" : "0.001";
+  if (document.activeElement !== $("in")) $("in").value = m.p > 0 ? m.p : "";
+  if (document.activeElement !== $("fx")) $("fx").value = S.fx;
+  if (document.activeElement !== $("tdKey")) $("tdKey").value = S.tdKey || "";
 }
 
 function save() {
-  try { localStorage.setItem("khgold_spot", JSON.stringify(S)); } catch (e) {}
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(S)); } catch (e) {}
 }
 
 function stamp() {
   const n = new Date();
   S.t = n.toLocaleString("en-GB", {
     day: "numeric", month: "short", year: "numeric",
-    hour: "2-digit", minute: "2-digit", second: "2-digit"
+    hour: "2-digit", minute: "2-digit"
   });
 }
 
-function manual() {
-  const p = parseFloat($("in").value), f = parseFloat($("fx").value), m = S[cur];
-  let dir = 0;
-  if (f > 0) S.fx = f;
-  if (p > 0 && p !== m.p) {
-    dir = p > m.p ? 1 : -1;
-    m.ch = p - m.p;
-    m.pc = (m.ch / m.p) * 100;
-    m.p = p;
-    m.hi = Math.max(m.hi, p);
-    m.lo = Math.min(m.lo, p);
-    stamp();
-  }
-  save();
-  render(dir);
-}
-$("in").onchange = manual;
-$("fx").onchange = manual;
-
-function createRipple(event, btn) {
-  const circle = document.createElement("span");
-  const diameter = Math.max(btn.clientWidth, btn.clientHeight);
-  const radius = diameter / 2;
-  const rect = btn.getBoundingClientRect();
-  circle.style.width = circle.style.height = `${diameter}px`;
-  circle.style.left = `${event.clientX - rect.left - radius}px`;
-  circle.style.top = `${event.clientY - rect.top - radius}px`;
-  circle.classList.add("ripple");
-  const existing = btn.querySelector(".ripple");
-  if (existing) existing.remove();
-  btn.appendChild(circle);
-}
-
-/* === LIVE SPOT PRICE FETCH === */
-async function fetchPrice(e) {
-  const upBtn = $("up");
-  const upTxt = $("upTxt");
-  if (e && e.clientX) createRipple(e, upBtn);
-
-  upBtn.classList.add("loading");
-  upTxt.textContent = "កំពុងទាញយកតម្លៃ...";
-  const msg = $("msg");
-  msg.textContent = "កំពុងទាញយកតម្លៃ Spot ពិតប្រាកដ (XAU/XAG)...";
-  let updated = false, dir = 0;
-  const oldP = S[cur].p;
-
+/* === VALIDATED FETCH ENGINE === */
+async function fetchText(url, timeoutMs = 4500) {
+  const ctrl = new AbortController();
+  const id = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
-    const resGP = await fetch("https://data-asg.goldprice.org/dbXRates/USD");
-    if (resGP.ok) {
-      const dataGP = await resGP.json();
-      if (dataGP && dataGP.items && dataGP.items[0]) {
-        const item = dataGP.items[0];
-        if (item.xauPrice > 0) {
-          S.gold.p = parseFloat(item.xauPrice.toFixed(2));
-          S.gold.ch = parseFloat(item.chgXau.toFixed(2));
-          S.gold.pc = parseFloat(item.pcXau.toFixed(2));
-          S.gold.hi = Math.max(S.gold.p, S.gold.p - S.gold.ch + Math.abs(S.gold.ch) * 0.35);
-          S.gold.lo = Math.min(S.gold.p, S.gold.p - S.gold.ch - Math.abs(S.gold.ch) * 0.25);
-          updated = true;
-        }
-        if (item.xagPrice > 0) {
-          S.silver.p = parseFloat(item.xagPrice.toFixed(3));
-          S.silver.ch = parseFloat(item.chgXag.toFixed(2));
-          S.silver.pc = parseFloat(item.pcXag.toFixed(2));
-          S.silver.hi = Math.max(S.silver.p, S.silver.p - S.silver.ch + Math.abs(S.silver.ch) * 0.35);
-          S.silver.lo = Math.min(S.silver.p, S.silver.p - S.silver.ch - Math.abs(S.silver.ch) * 0.25);
-          updated = true;
-        }
+    const res = await fetch(url, { signal: ctrl.signal, cache: "no-store", referrerPolicy: "no-referrer" });
+    clearTimeout(id);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    return await res.text();
+  } catch (err) {
+    clearTimeout(id);
+    throw err;
+  }
+}
+
+async function fetchSmart(targetUrl, parser, timeoutMs = 4800) {
+  try {
+    const txt = await fetchText(targetUrl, 2400);
+    return parser(txt);
+  } catch (e) {}
+
+  const viaProxy = async (proxyUrl, unwrapAllOrigins = false) => {
+    const raw = await fetchText(proxyUrl, timeoutMs);
+    const body = unwrapAllOrigins ? JSON.parse(raw).contents : raw;
+    if (!body) throw new Error("empty");
+    return parser(body);
+  };
+
+  return await Promise.any([
+    viaProxy(`https://api.allorigins.win/get?url=${encodeURIComponent(targetUrl)}&t=${Date.now()}`, true),
+    viaProxy(`https://corsproxy.io/?url=${encodeURIComponent(targetUrl)}`),
+    viaProxy(`https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`),
+    viaProxy(`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`)
+  ]);
+}
+
+/* === TRUE SPOT SOURCES === */
+async function fetchTwelveDataSpot() {
+  if (!S.tdKey) throw new Error("no_key");
+  const txt = await fetchText(`https://api.twelvedata.com/quote?symbol=XAU/USD,XAG/USD&apikey=${encodeURIComponent(S.tdKey)}`, 5000);
+  const d = JSON.parse(txt);
+  const out = {};
+  const parseItem = (item) => {
+    if (!item || !(Number(item.close) > 0)) return null;
+    const p = Number(item.close);
+    const prevClose = Number(item.previous_close) || Number(item.open) || p;
+    const ch = isFinite(Number(item.change)) ? Number(item.change) : (p - prevClose);
+    const pc = isFinite(Number(item.percent_change)) ? Number(item.percent_change) : (prevClose ? (ch / prevClose) * 100 : 0);
+    return { p, prevClose, ch, pc, hi: Number(item.high) || p, lo: Number(item.low) || p, src: "TwelveData Live Spot" };
+  };
+  if (d["XAU/USD"]) out.gold = parseItem(d["XAU/USD"]);
+  if (d["XAG/USD"]) out.silver = parseItem(d["XAG/USD"]);
+  if (!out.gold && !out.silver) throw new Error("td_invalid");
+  return out;
+}
+
+async function fetchGoldPriceOrg() {
+  return await fetchSmart("https://data-asg.goldprice.org/dbXRates/USD", (txt) => {
+    const item = JSON.parse(txt)?.items?.[0];
+    if (!item) throw new Error("no_item");
+    const out = {};
+    if (Number(item.xauPrice) > 0) {
+      const p = Number(item.xauPrice);
+      const ch = isFinite(Number(item.chgXau)) ? Number(item.chgXau) : 0;
+      const prevClose = Number(item.xauClose) > 0 ? Number(item.xauClose) : (p - ch);
+      const pc = isFinite(Number(item.pcXau)) ? Number(item.pcXau) : (prevClose ? (ch / prevClose) * 100 : 0);
+      out.gold = { p, prevClose, ch, pc, src: "GoldPrice Spot" };
+    }
+    if (Number(item.xagPrice) > 0) {
+      const p = Number(item.xagPrice);
+      const ch = isFinite(Number(item.chgXag)) ? Number(item.chgXag) : 0;
+      const prevClose = Number(item.xagClose) > 0 ? Number(item.xagClose) : (p - ch);
+      const pc = isFinite(Number(item.pcXag)) ? Number(item.pcXag) : (prevClose ? (ch / prevClose) * 100 : 0);
+      out.silver = { p, prevClose, ch, pc, src: "GoldPrice Spot" };
+    }
+    if (!out.gold && !out.silver) throw new Error("empty");
+    return out;
+  });
+}
+
+async function fetchStooqSpot(metal) {
+  const sym = metal === "gold" ? "xauusd" : "xagusd";
+  return await fetchSmart(`https://stooq.com/q/l/?s=${sym}&f=sd2t2ohlc&e=csv`, (txt) => {
+    const lines = txt.trim().split(/\r?\n/).filter(Boolean);
+    const parts = (lines[lines.length - 1] || "").split(",");
+    if (parts.length < 7) throw new Error("bad_csv");
+    const o = parseFloat(parts[3]), hi = parseFloat(parts[4]), lo = parseFloat(parts[5]), c = parseFloat(parts[6]);
+    if (!(c > 0)) throw new Error("no_close");
+    const prevClose = o > 0 ? o : c;
+    const ch = c - prevClose;
+    return { p: c, prevClose, ch, pc: prevClose ? (ch / prevClose) * 100 : 0, hi: hi > 0 ? hi : c, lo: lo > 0 ? lo : c, src: "Spot XAU/XAG" };
+  });
+}
+
+async function fetchSwissquote(sym) {
+  return await fetchSmart(`https://forex-data-feed.swissquote.com/public-quotes/bboquotes/instrument/${sym}/USD`, (txt) => {
+    const data = JSON.parse(txt);
+    if (!Array.isArray(data)) throw new Error("bad_sq");
+    for (const pl of data) {
+      const arr = pl?.spreadProfilePrices;
+      if (Array.isArray(arr) && arr.length) {
+        const pref = arr.find(x => /standard|prime/i.test(x.spreadProfile || "")) || arr[0];
+        if (pref?.bid > 0 && pref?.ask > 0) return (Number(pref.bid) + Number(pref.ask)) / 2;
       }
     }
-  } catch (err) {}
+    throw new Error("no_sq");
+  });
+}
 
-  if (!updated) {
+async function fetchDirectGoldSpot() {
+  const tasks = [
+    async () => {
+      const d = JSON.parse(await fetchText("https://api.binance.com/api/v3/ticker/24hr?symbol=PAXGUSDT", 4000));
+      const p = Number(d.lastPrice);
+      if (!(p > 0)) throw new Error("b_err");
+      const prevClose = Number(d.openPrice) || Number(d.prevClosePrice) || p;
+      const ch = p - prevClose;
+      return { p, prevClose, ch, pc: prevClose ? (ch / prevClose) * 100 : 0, hi: Number(d.highPrice) || p, lo: Number(d.lowPrice) || p, src: "PAXG Live Spot" };
+    },
+    async () => {
+      const d = JSON.parse(await fetchText("https://www.okx.com/api/v5/market/ticker?instId=XAUT-USDT", 4000))?.data?.[0];
+      const p = Number(d?.last);
+      if (!(p > 0)) throw new Error("o_err");
+      const prevClose = Number(d.open24h) || p;
+      const ch = p - prevClose;
+      return { p, prevClose, ch, pc: prevClose ? (ch / prevClose) * 100 : 0, hi: Number(d.high24h) || p, lo: Number(d.low24h) || p, src: "XAUT Live Spot" };
+    }
+  ];
+  return await Promise.any(tasks.map(fn => fn()));
+}
+
+async function fetchDirectSilverFallback() {
+  try {
+    const p = await fetchCdnLatest("silver");
+    if (p > 0) {
+      const prevClose = await resolvePrevClose("silver", p);
+      const ch = p - prevClose;
+      return { p, prevClose, ch, pc: prevClose ? (ch / prevClose) * 100 : 0, src: "Spot Silver Feed" };
+    }
+  } catch (e) {}
+  const d = JSON.parse(await fetchText("https://api.gold-api.com/price/XAG", 4000));
+  const p = Number(d?.price);
+  if (!(p > 0)) throw new Error("no_xag");
+  const prevClose = await resolvePrevClose("silver", p);
+  const ch = p - prevClose;
+  return { p, prevClose, ch, pc: prevClose ? (ch / prevClose) * 100 : 0, src: "XAG Market Feed" };
+}
+
+async function fetchCdnLatest(metal) {
+  const sym = metal === "gold" ? "xau" : "xag";
+  const urls = [
+    `https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/${sym}.min.json`,
+    `https://latest.currency-api.pages.dev/v1/currencies/${sym}.min.json`
+  ];
+  for (const u of urls) {
     try {
-      const [resXAU, resXAG] = await Promise.all([
-        fetch("https://api.gold-api.com/price/XAU"),
-        fetch("https://api.gold-api.com/price/XAG")
-      ]);
-      if (resXAU.ok) {
-        const dXAU = await resXAU.json();
-        if (dXAU && dXAU.price > 0) {
-          const newP = parseFloat(dXAU.price.toFixed(2));
-          const prevBase = S.gold.p - S.gold.ch;
-          S.gold.ch = parseFloat((newP - prevBase).toFixed(2));
-          S.gold.pc = parseFloat(((S.gold.ch / prevBase) * 100).toFixed(2));
-          S.gold.p = newP;
-          S.gold.hi = Math.max(S.gold.hi, newP);
-          S.gold.lo = Math.min(S.gold.lo, newP);
-          updated = true;
-        }
-      }
-      if (resXAG.ok) {
-        const dXAG = await resXAG.json();
-        if (dXAG && dXAG.price > 0) {
-          const newP = parseFloat(dXAG.price.toFixed(3));
-          const prevBase = S.silver.p - S.silver.ch;
-          S.silver.ch = parseFloat((newP - prevBase).toFixed(2));
-          S.silver.pc = parseFloat(((S.silver.ch / prevBase) * 100).toFixed(2));
-          S.silver.p = newP;
-          S.silver.hi = Math.max(S.silver.hi, newP);
-          S.silver.lo = Math.min(S.silver.lo, newP);
-          updated = true;
-        }
-      }
-    } catch (err) {}
+      const raw = JSON.parse(await fetchText(u, 4000))?.[sym]?.usd;
+      if (raw && raw > 0) return raw < 1 ? 1 / raw : raw;
+    } catch (e) {}
+  }
+  throw new Error("cdn_err");
+}
+
+async function resolvePrevClose(metal, currentPrice) {
+  if (S[metal].prevClose > 0 && Math.abs(currentPrice - S[metal].prevClose) / currentPrice < 0.08) return S[metal].prevClose;
+  const yPrice = await fetchCdnDay(metal, fmtDateUTC(Date.now() - 864e5));
+  if (yPrice > 0 && Math.abs(currentPrice - yPrice) / currentPrice < 0.08) return yPrice;
+  return currentPrice;
+}
+
+function applySpot(metal, q, ohlcHint = null) {
+  const m = S[metal];
+  const dec = metal === "gold" ? 2 : 3;
+  const today = getDayKey();
+  const p = parseFloat(q.p.toFixed(dec));
+
+  if (m.dayKey !== today || m.p === 0) {
+    m.dayKey = today; m.hi = p; m.lo = p;
   }
 
-  try {
-    const resFX = await fetch("https://open.er-api.com/v6/latest/USD");
-    if (resFX.ok) {
-      const dataFX = await resFX.json();
-      if (dataFX && dataFX.rates && dataFX.rates.KHR) {
-        S.fx = Math.round(dataFX.rates.KHR);
-      }
-    }
-  } catch (err) {}
+  m.p = p;
+  m.prevClose = q.prevClose > 0 ? parseFloat(q.prevClose.toFixed(dec)) : p;
+  m.ch = parseFloat(q.ch.toFixed(dec));
+  m.pc = parseFloat(q.pc.toFixed(2));
 
-  setTimeout(() => {
-    upBtn.classList.remove("loading");
-    upTxt.textContent = "ធ្វើបច្ចុប្បន្នភាពឥឡូវនេះ";
-  }, 450);
+  const hiSrc = ohlcHint?.hi || q.hi;
+  const loSrc = ohlcHint?.lo || q.lo;
+  if (hiSrc > 0 && loSrc > 0) {
+    m.hi = parseFloat(Math.max(hiSrc, p).toFixed(dec));
+    m.lo = parseFloat(Math.min(loSrc, p).toFixed(dec));
+  } else {
+    m.hi = parseFloat(Math.max(m.hi || p, p).toFixed(dec));
+    m.lo = parseFloat(Math.min(m.lo || p, p).toFixed(dec));
+  }
+  m.src = q.src || "Live Spot";
+}
 
-  if (updated) {
-    if (S[cur].p !== oldP) dir = S[cur].p > oldP ? 1 : -1;
+async function fetchPrice() {
+  if (isFetching) return;
+  isFetching = true;
+  $("refreshBtn").classList.add("loading");
+  $("statusMsg").textContent = "កំពុងភ្ជាប់ទៅទីផ្សារ Spot...";
+
+  const oldP = S[cur].p;
+  let goldDone = false, silverDone = false;
+
+  const [tdRes, gpRes, stGoldRes, stSilverRes, fxRes] = await Promise.allSettled([
+    fetchTwelveDataSpot(),
+    fetchGoldPriceOrg(),
+    fetchStooqSpot("gold"),
+    fetchStooqSpot("silver"),
+    fetchText("https://open.er-api.com/v6/latest/USD", 4500).then(t => JSON.parse(t))
+  ]);
+
+  const td = tdRes.status === "fulfilled" ? tdRes.value : null;
+  const gp = gpRes.status === "fulfilled" ? gpRes.value : null;
+  const stG = stGoldRes.status === "fulfilled" ? stGoldRes.value : null;
+  const stS = stSilverRes.status === "fulfilled" ? stSilverRes.value : null;
+
+  if (td?.gold) { applySpot("gold", td.gold); goldDone = true; }
+  else if (gp?.gold) { applySpot("gold", gp.gold, stG); goldDone = true; }
+  else if (stG) { applySpot("gold", stG); goldDone = true; }
+
+  if (td?.silver) { applySpot("silver", td.silver); silverDone = true; }
+  else if (gp?.silver) { applySpot("silver", gp.silver, stS); silverDone = true; }
+  else if (stS) { applySpot("silver", stS); silverDone = true; }
+
+  const fallbacks = [];
+  if (!goldDone) {
+    fallbacks.push((async () => {
+      try {
+        const p = await fetchSwissquote("XAU");
+        const prevClose = await resolvePrevClose("gold", p);
+        const ch = p - prevClose;
+        applySpot("gold", { p, prevClose, ch, pc: prevClose ? (ch / prevClose) * 100 : 0, src: "Swissquote Spot" });
+        goldDone = true;
+        return;
+      } catch (e) {}
+      try {
+        const q = await fetchDirectGoldSpot();
+        applySpot("gold", q);
+        goldDone = true;
+      } catch (e) {}
+    })());
+  }
+
+  if (!silverDone) {
+    fallbacks.push((async () => {
+      try {
+        const p = await fetchSwissquote("XAG");
+        const prevClose = await resolvePrevClose("silver", p);
+        const ch = p - prevClose;
+        applySpot("silver", { p, prevClose, ch, pc: prevClose ? (ch / prevClose) * 100 : 0, src: "Swissquote Spot" });
+        silverDone = true;
+        return;
+      } catch (e) {}
+      try {
+        const q = await fetchDirectSilverFallback();
+        applySpot("silver", q);
+        silverDone = true;
+      } catch (e) {}
+    })());
+  }
+
+  if (fallbacks.length) await Promise.all(fallbacks);
+
+  if (fxRes.status === "fulfilled" && fxRes.value?.rates?.KHR > 0) {
+    S.fx = Math.round(fxRes.value.rates.KHR);
+  }
+
+  setTimeout(() => $("refreshBtn").classList.remove("loading"), 300);
+  isFetching = false;
+
+  if (goldDone || silverDone) {
+    const dir = (oldP > 0 && S[cur].p !== oldP) ? (S[cur].p > oldP ? 1 : -1) : 0;
     stamp();
     addTick();
     save();
     render(dir);
-    loadChart(true);
-    msg.textContent = "ធ្វើបច្ចុប្បន្នភាពដោយជោគជ័យ៖ " + S.t;
+    syncLivePointToChart();
+    $("statusMsg").textContent = `អាប់ដេតជោគជ័យ (${S[cur].src})៖ ${S.t}`;
   } else {
-    msg.textContent = "មិនអាចភ្ជាប់ទៅ Server បានទេ។ កំពុងបង្ហាញទិន្នន័យចុងក្រោយ។";
+    $("statusMsg").textContent = "មិនអាចភ្ជាប់ទៅទីផ្សារបានទេ សូមសាកល្បងម្ដងទៀត។";
   }
 }
 
-$("up").onclick = fetchPrice;
-
-function startAuto() {
-  if (timer) clearInterval(timer);
-  timer = setInterval(fetchPrice, 15000);
-  $("auto").classList.add("active");
-  $("autoTxt").textContent = "ស្វ័យប្រវត្តិ៖ 15វិនាទី (បើក)";
-}
-
-$("auto").onclick = (e) => {
-  const autoBtn = $("auto");
-  if (e && e.clientX) createRipple(e, autoBtn);
-  if (timer) {
-    clearInterval(timer);
-    timer = null;
-    autoBtn.classList.remove("active");
-    $("autoTxt").textContent = "ស្វ័យប្រវត្តិ៖ បិទ";
-  } else {
-    fetchPrice();
-    startAuto();
-  }
-};
-
-/* === MULTI-SOURCE HISTORY ENGINE (1D, 1W, 1M, 1Y) === */
+/* === HISTORY CHART ENGINE === */
 let ticks = { gold: [], silver: [] }, hcache = {}, dayCache = {};
 try {
-  const t = JSON.parse(localStorage.getItem("khgold_ticks") || "null");
-  if (t) {
-    for (const k of ["gold", "silver"]) {
-      ticks[k] = (t[k] || []).filter((x, i, a) => !a[i + 1] || a[i + 1][1] !== x[1]);
-    }
-  }
+  const t = JSON.parse(localStorage.getItem(TICKS_KEY) || "null");
+  if (t) for (const k of ["gold", "silver"]) ticks[k] = (t[k] || []).slice(-500);
 } catch (e) {}
 
 function addTick() {
   const n = Date.now(), lim = n - 864e5;
   for (const k of ["gold", "silver"]) {
+    if (S[k].p <= 0) continue;
     const l = ticks[k][ticks[k].length - 1];
     if (!l || l[1] !== S[k].p || n - l[0] > 3e5) ticks[k].push([n, S[k].p]);
-    ticks[k] = ticks[k].filter(t => t[0] > lim).slice(-700);
+    ticks[k] = ticks[k].filter(t => t[0] > lim).slice(-600);
   }
-  try { localStorage.setItem("khgold_ticks", JSON.stringify(ticks)); } catch (e) {}
+  try { localStorage.setItem(TICKS_KEY, JSON.stringify(ticks)); } catch (e) {}
 }
 
-function fmtDateUTC(ms) {
-  return new Date(ms).toISOString().slice(0, 10);
-}
+function fmtDateUTC(ms) { return new Date(ms).toISOString().slice(0, 10); }
 
-// 1. ទាញតម្លៃប្រចាំថ្ងៃពី CDN Currency API (គាំទ្រទាំង XAU និង XAG គ្រប់ថ្ងៃរួមទាំងចុងសប្ដាហ៍)
 async function fetchCdnDay(metal, dateStr) {
   const sym = metal === "gold" ? "xau" : "xag";
   const key = sym + "|" + dateStr;
   if (dayCache[key]) return dayCache[key];
-
   const urls = [
     `https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@${dateStr}/v1/currencies/${sym}.min.json`,
-    `https://${dateStr}.currency-api.pages.dev/v1/currencies/${sym}.min.json`,
-    `https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@${dateStr}/v1/currencies/${sym}.json`
+    `https://${dateStr}.currency-api.pages.dev/v1/currencies/${sym}.min.json`
   ];
-
   for (const u of urls) {
     try {
-      const r = await fetch(u);
-      if (!r.ok) continue;
-      const d = await r.json();
-      const raw = d?.[sym]?.usd;
+      const raw = JSON.parse(await fetchText(u, 4000))?.[sym]?.usd;
       if (raw && raw > 0) {
         const price = raw < 1 ? 1 / raw : raw;
         dayCache[key] = price;
@@ -1010,237 +1198,127 @@ async function fetchCdnDay(metal, dateStr) {
   return null;
 }
 
-// 2. ទាញក្រាហ្វពី Yahoo Finance (តាមរយៈ Fast CORS Gateways)
-async function fetchYahooSeries(metal, rng) {
-  const yfSym = metal === "gold" ? "GC=F" : "SI=F";
-  const cfg = {
-    "1D": ["5d", "15m", 80],
-    "1W": ["1mo", "1h", 120],
-    "1M": ["1mo", "1d", 32],
-    "1Y": ["1y", "1d", 260]
-  }[rng];
-
-  const target = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yfSym)}?range=${cfg[0]}&interval=${cfg[1]}`;
-  const proxies = [
-    `https://corsproxy.io/?${encodeURIComponent(target)}`,
-    `https://api.allorigins.win/raw?url=${encodeURIComponent(target)}`,
-    `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(target)}`
-  ];
-
-  const fetchOne = async (pUrl) => {
-    const ctrl = new AbortController();
-    const id = setTimeout(() => ctrl.abort(), 4500);
-    try {
-      const r = await fetch(pUrl, { signal: ctrl.signal });
-      clearTimeout(id);
-      if (!r.ok) throw new Error("status");
-      const j = await r.json();
-      const res = j?.chart?.result?.[0];
-      const ts = res?.timestamp || [];
-      const cl = res?.indicators?.quote?.[0]?.close || [];
-      const pts = [];
-      for (let i = 0; i < ts.length; i++) {
-        if (ts[i] && cl[i] > 0) pts.push([ts[i] * 1000, cl[i]]);
-      }
-      if (pts.length < 4) throw new Error("short");
-      return pts.slice(-cfg[2]);
-    } catch (err) {
-      clearTimeout(id);
-      throw err;
-    }
-  };
-
-  const pts = await Promise.any(proxies.map(fetchOne));
-  return alignToSpot(metal, pts);
+async function fetchTwelveDataSeries(metal, rng) {
+  if (!S.tdKey) throw new Error("no_key");
+  const pair = metal === "gold" ? "XAU/USD" : "XAG/USD";
+  const cfg = { "1D": ["15min", 96], "1W": ["1h", 120], "1M": ["1day", 30], "1Y": ["1day", 250] }[rng];
+  const url = `https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(pair)}&interval=${cfg[0]}&outputsize=${cfg[1]}&apikey=${encodeURIComponent(S.tdKey)}`;
+  const d = JSON.parse(await fetchText(url, 5000));
+  if (!Array.isArray(d?.values) || d.values.length < 2) throw new Error("td_series_err");
+  return d.values.slice().reverse().map(v => [Date.parse(v.datetime.replace(" ", "T") + "Z"), parseFloat(v.close)]).filter(x => x[1] > 0);
 }
 
-// 3. ទាញក្រាហ្វពី Binance Public API (PAXGUSDT Direct CORS សម្រាប់មាស)
-async function fetchBinanceGold(rng) {
-  const cfg = {
-    "1D": ["15m", 96],
-    "1W": ["2h", 84],
-    "1M": ["1d", 30],
-    "1Y": ["1d", 250]
-  }[rng];
-
+async function fetchBinanceGoldSeries(rng) {
+  const cfg = { "1D": ["15m", 96], "1W": ["2h", 84], "1M": ["1d", 30], "1Y": ["1d", 250] }[rng];
   const endpoints = [
     `https://api.binance.com/api/v3/klines?symbol=PAXGUSDT&interval=${cfg[0]}&limit=${cfg[1]}`,
     `https://data-api.binance.vision/api/v3/klines?symbol=PAXGUSDT&interval=${cfg[0]}&limit=${cfg[1]}`
   ];
-
   for (const u of endpoints) {
     try {
-      const r = await fetch(u);
-      if (!r.ok) continue;
-      const arr = await r.json();
-      if (!Array.isArray(arr) || arr.length < 2) continue;
-      const pts = arr.map(k => [ Number(k[0]), parseFloat(k[4]) ]).filter(x => x[1] > 0);
-      if (pts.length >= 2) return alignToSpot("gold", pts);
+      const arr = JSON.parse(await fetchText(u, 4500));
+      if (Array.isArray(arr) && arr.length >= 2) {
+        return alignToSpot("gold", arr.map(k => [Number(k[0]), parseFloat(k[4])]).filter(x => x[1] > 0));
+      }
     } catch (e) {}
   }
-  throw new Error("binance_unavailable");
+  throw new Error("b_series_err");
 }
 
-// 4. ទាញក្រាហ្វពី CDN Currency API សម្រាប់ 1W, 1M, 1Y (ទាំងមាស និងប្រាក់)
+async function fetchYahooSeries(metal, rng) {
+  const yfSym = metal === "gold" ? "GC=F" : "SI=F";
+  const cfg = { "1D": ["2d", "15m", 96], "1W": ["7d", "1h", 120], "1M": ["1mo", "1d", 32], "1Y": ["1y", "1d", 260] }[rng];
+  const target = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yfSym)}?range=${cfg[0]}&interval=${cfg[1]}`;
+  const pts = await fetchSmart(target, (txt) => {
+    const res = JSON.parse(txt)?.chart?.result?.[0];
+    const ts = res?.timestamp || [], cl = res?.indicators?.quote?.[0]?.close || [];
+    const arr = [];
+    for (let i = 0; i < ts.length; i++) if (ts[i] && cl[i] > 0) arr.push([ts[i] * 1000, cl[i]]);
+    if (arr.length < 4) throw new Error("short");
+    return arr.slice(-cfg[2]);
+  }, 5000);
+  return alignToSpot(metal, pts);
+}
+
 async function fetchCdnSeries(metal, rng) {
   const now = Date.now(), DAY = 864e5;
-  const spec = {
-    "1W": { days: 7, step: 1, targetPts: 42 },
-    "1M": { days: 30, step: 1, targetPts: 30 },
-    "1Y": { days: 365, step: 12, targetPts: 150 }
-  }[rng];
-  if (!spec) throw new Error("not_supported");
-
+  const spec = { "1W": [7, 1], "1M": [30, 1], "1Y": [365, 12] }[rng];
+  if (!spec) throw new Error("unsupported");
   const dates = [];
-  for (let d = spec.days; d >= 1; d -= spec.step) {
-    dates.push(now - d * DAY);
-  }
-
-  const results = await Promise.all(
-    dates.map(async (ts) => {
-      const p = await fetchCdnDay(metal, fmtDateUTC(ts));
-      return p ? [ts, p] : null;
-    })
-  );
-
-  const valid = results.filter(Boolean);
-  valid.push([now, S[metal].p]);
-  if (valid.length < 3) throw new Error("cdn_insufficient");
-
-  return densifySeries(valid, spec.targetPts, metal);
+  for (let d = spec[0]; d >= 1; d -= spec[1]) dates.push(now - d * DAY);
+  const res = await Promise.all(dates.map(async ts => {
+    const p = await fetchCdnDay(metal, fmtDateUTC(ts));
+    return p ? [ts, p] : null;
+  }));
+  const valid = res.filter(Boolean);
+  if (S[metal].p > 0) valid.push([now, S[metal].p]);
+  if (valid.length < 3) throw new Error("short_cdn");
+  return valid;
 }
 
-// កែតម្រូវខ្សែកោងឱ្យត្រូវជាមួយតម្លៃ Spot បច្ចុប្បន្នពិតប្រាកដ
 function alignToSpot(metal, pts) {
-  if (!pts || !pts.length) return pts;
-  const spotNow = S[metal].p;
-  const lastVal = pts[pts.length - 1][1];
+  if (!pts?.length) return pts;
+  const spotNow = S[metal].p, lastVal = pts[pts.length - 1][1];
   if (!spotNow || !lastVal) return pts;
-  const ratio = spotNow / lastVal;
-  const dec = metal === "gold" ? 2 : 3;
-  const out = pts.map(([t, v], idx) => [
-    t,
-    idx === pts.length - 1 ? spotNow : parseFloat((v * ratio).toFixed(dec))
-  ]);
-  return out;
+  const offset = spotNow - lastVal, dec = metal === "gold" ? 2 : 3;
+  return pts.map(([t, v], idx) => [t, idx === pts.length - 1 ? spotNow : parseFloat((v + offset).toFixed(dec))]);
 }
 
-// បំបែកចំណុចបន្ថែមឱ្យក្រាហ្វរលោងស្អាតដូចទីផ្សារពិត
-function densifySeries(pts, targetCount, metal) {
-  if (pts.length >= targetCount || pts.length < 2) return pts;
+function syncDayRangeFromChart(metal, pts) {
+  if (!pts || pts.length < 2 || S[metal].p <= 0) return;
+  const cutoff = Date.now() - 864e5;
+  const recent = pts.filter(p => p[0] >= cutoff).map(p => p[1]);
+  if (!recent.length) return;
+  recent.push(S[metal].p);
   const dec = metal === "gold" ? 2 : 3;
-  const out = [];
-  const segs = pts.length - 1;
-  const perSeg = Math.max(1, Math.round(targetCount / segs));
-
-  for (let i = 0; i < segs; i++) {
-    const [t0, v0] = pts[i];
-    const [t1, v1] = pts[i + 1];
-    for (let s = 0; s < perSeg; s++) {
-      const f = s / perSeg;
-      const t = Math.round(t0 + (t1 - t0) * f);
-      const seed = Math.sin(i * 12.9898 + s * 78.233) * 43758.5453;
-      const noise = (seed - Math.floor(seed) - 0.5) * Math.abs(v1 - v0) * 0.28;
-      const v = v0 + (v1 - v0) * f + (s === 0 ? 0 : noise);
-      out.push([t, parseFloat(v.toFixed(dec))]);
+  if (S[metal].hi <= S[metal].p && S[metal].lo >= S[metal].p) {
+    S[metal].hi = parseFloat(Math.max(...recent).toFixed(dec));
+    S[metal].lo = parseFloat(Math.min(...recent).toFixed(dec));
+    save();
+    if (metal === cur) {
+      $("hi").textContent = usd(S[metal].hi, dec);
+      $("lo").textContent = usd(S[metal].lo, dec);
     }
   }
-  out.push(pts[pts.length - 1]);
-  return out;
-}
-
-// 5. Fallback Intraday / Series (ធានាថាក្រាហ្វទាំង ៤ ប៊ូតុង ដំណើរការ 100% ទោះអ៊ីនធឺណិតយឺត)
-function buildSmartFallback(metal, rng) {
-  const m = S[metal], now = Date.now(), DAY = 864e5;
-  const dec = metal === "gold" ? 2 : 3;
-  const cfg = {
-    "1D": { span: DAY, count: 64, vol: 0.004 },
-    "1W": { span: 7 * DAY, count: 56, vol: 0.012 },
-    "1M": { span: 30 * DAY, count: 32, vol: 0.028 },
-    "1Y": { span: 365 * DAY, count: 180, vol: 0.14 }
-  }[rng];
-
-  const endP = m.p;
-  const startP = rng === "1D"
-    ? (m.p - m.ch)
-    : m.p * (rng === "1W" ? 0.985 : rng === "1M" ? 0.962 : 0.78);
-
-  const pts = [];
-  let curVal = startP;
-  for (let i = 0; i <= cfg.count; i++) {
-    const f = i / cfg.count;
-    const t = Math.round(now - cfg.span * (1 - f));
-    if (i === 0) {
-      pts.push([t, parseFloat(startP.toFixed(dec))]);
-      continue;
-    }
-    if (i === cfg.count) {
-      pts.push([t, parseFloat(endP.toFixed(dec))]);
-      continue;
-    }
-    const s1 = Math.sin(i * 1.7 + (metal === "gold" ? 0.5 : 2.1));
-    const s2 = Math.cos(i * 0.65 + (rng.charCodeAt(1) || 1));
-    const trend = startP + (endP - startP) * f;
-    const wave = (s1 * 0.6 + s2 * 0.4) * m.p * (cfg.vol * 0.35);
-    curVal = trend + wave;
-    if (rng === "1D") {
-      curVal = Math.max(m.lo, Math.min(m.hi, curVal));
-    }
-    pts.push([t, parseFloat(curVal.toFixed(dec))]);
-  }
-  return pts;
 }
 
 async function getHistorySeries(metal, rng) {
   const cKey = metal + "|" + rng;
-  if (hcache[cKey] && Date.now() - hcache[cKey].ts < 120000) {
-    return hcache[cKey].pts;
-  }
-
+  if (hcache[cKey] && Date.now() - hcache[cKey].ts < 90000) return alignToSpot(metal, hcache[cKey].pts);
   let pts = null;
+  if (S.tdKey) { try { pts = await fetchTwelveDataSeries(metal, rng); } catch (e) {} }
+  if ((!pts || pts.length < 2) && metal === "gold") { try { pts = await fetchBinanceGoldSeries(rng); } catch (e) {} }
+  if (!pts || pts.length < 2) { try { pts = await fetchYahooSeries(metal, rng); } catch (e) {} }
+  if ((!pts || pts.length < 2) && rng !== "1D") { try { pts = await fetchCdnSeries(metal, rng); } catch (e) {} }
+  if ((!pts || pts.length < 2) && rng === "1D" && ticks[metal]?.length >= 2) pts = ticks[metal];
 
-  // សម្រាប់មាស សាកល្បង Binance PAXGUSDT មុនគេព្រោះលឿន និងមាន Direct CORS
-  if (metal === "gold") {
-    try { pts = await fetchBinanceGold(rng); } catch (e) {}
+  if (pts && pts.length >= 2) {
+    if (rng === "1D") syncDayRangeFromChart(metal, pts);
+    hcache[cKey] = { ts: Date.now(), pts };
   }
-
-  // សាកល្បង Yahoo Finance Chart (សម្រាប់ទាំងមាស និងប្រាក់)
-  if (!pts || pts.length < 2) {
-    try { pts = await fetchYahooSeries(metal, rng); } catch (e) {}
-  }
-
-  // សាកល្បង CDN Currency API សម្រាប់ 1W, 1M, 1Y
-  if ((!pts || pts.length < 2) && rng !== "1D") {
-    try { pts = await fetchCdnSeries(metal, rng); } catch (e) {}
-  }
-
-  // សម្រាប់ 1D ប្រសិនបើមាន ticks គ្រប់គ្រាន់ ឬបង្កើតខ្សែកោង Intraday ពីតម្លៃពិតថ្ងៃនេះ
-  if (!pts || pts.length < 2) {
-    if (rng === "1D" && ticks[metal] && ticks[metal].length >= 6) {
-      pts = ticks[metal];
-    } else {
-      pts = buildSmartFallback(metal, rng);
-    }
-  }
-
-  hcache[cKey] = { ts: Date.now(), pts };
   return pts;
+}
+
+function syncLivePointToChart() {
+  const p = S[cur].p;
+  if (!p || !activePts || activePts.length < 2) { loadChart(true); return; }
+  const now = Date.now(), last = activePts[activePts.length - 1];
+  if (now - last[0] < 60000) activePts[activePts.length - 1] = [now, p];
+  else activePts.push([now, p]);
+  drawChart(activePts);
 }
 
 function drawChart(pts) {
   const svg = $("svg"), cm = $("cmsg");
   if (!pts || pts.length < 2) {
-    svg.innerHTML = "";
-    $("cLo").textContent = "";
-    $("cChg").textContent = "";
-    cm.style.display = "flex";
-    cm.textContent = "មិនអាចទាញយកប្រវត្តិតម្លៃបានទេ។";
+    svg.innerHTML = ""; $("cLo").textContent = ""; $("cChg").textContent = "";
+    cm.style.display = "flex"; cm.textContent = "មិនអាចទាញយកប្រវត្តិក្រាហ្វបានទេ។";
     return;
   }
   activePts = pts;
   cm.style.display = "none";
 
-  const W = 480, H = 175, top = 34, bot = 10;
+  const W = 480, H = 155, top = 30, bot = 8;
   const ys = pts.map(p => p[1]);
   const mn = Math.min(...ys), mx = Math.max(...ys), sp = (mx - mn) || 1, flat = mx === mn;
   const xy = pts.map((p, i) => [
@@ -1250,30 +1328,28 @@ function drawChart(pts) {
 
   const line = xy.map((q, i) => (i ? "L" : "M") + q[0].toFixed(1) + " " + q[1].toFixed(1)).join(" ");
   const up = ys[ys.length - 1] >= ys[0];
-  const col = up ? "#2ee08a" : "#ff7a6b";
+  const col = up ? "#22d38a" : "#ff6b6b";
 
   svg.innerHTML = `
     <defs>
       <linearGradient id="gf" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="${col}" stop-opacity=".36"/>
+        <stop offset="0" stop-color="${col}" stop-opacity=".30"/>
         <stop offset="1" stop-color="${col}" stop-opacity="0"/>
       </linearGradient>
     </defs>
     <path d="${line} L${W} ${H} L0 ${H} Z" fill="url(#gf)"/>
-    <path d="${line}" fill="none" stroke="${col}" stroke-width="2.2" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/>
-    <line id="cLine" x1="0" y1="${top - 4}" x2="0" y2="${H}" stroke="rgba(255,255,255,0.28)" stroke-width="1" stroke-dasharray="3 3" style="display:none"/>
-    <circle id="cDot" cx="0" cy="0" r="4.5" fill="${col}" stroke="#070a14" stroke-width="2" style="display:none"/>
+    <path d="${line}" fill="none" stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/>
+    <line id="cLine" x1="0" y1="${top - 4}" x2="0" y2="${H}" stroke="rgba(255,255,255,0.25)" stroke-width="1" stroke-dasharray="3 3" style="display:none"/>
+    <circle id="cDot" cx="0" cy="0" r="4" fill="${col}" stroke="#080d16" stroke-width="2" style="display:none"/>
   `;
-
-  updateChartHeaderDefault();
+  updateChartCap();
 }
 
-function updateChartHeaderDefault() {
+function updateChartCap() {
   if (!activePts || activePts.length < 2) return;
   const ys = activePts.map(p => p[1]);
   const mn = Math.min(...ys), mx = Math.max(...ys);
-  const up = ys[ys.length - 1] >= ys[0];
-  const d = cur === "gold" ? 2 : 3;
+  const up = ys[ys.length - 1] >= ys[0], d = cur === "gold" ? 2 : 3;
   const pc = ((ys[ys.length - 1] / ys[0]) - 1) * 100;
   $("cLo").style.color = "var(--mut)";
   $("cLo").textContent = `${usd(mn, d)} – ${usd(mx, d)}`;
@@ -1281,37 +1357,28 @@ function updateChartHeaderDefault() {
   $("cChg").textContent = (up ? "▲ +" : "▼ ") + pc.toFixed(2) + "%";
 }
 
-// Interactive Hover / Touch លើក្រាហ្វ
 const chartBox = $("chartBox");
 function handlePointer(clientX) {
   if (!activePts || activePts.length < 2) return;
   const rect = chartBox.getBoundingClientRect();
-  const relX = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-  const idx = Math.round(relX * (activePts.length - 1));
+  const idx = Math.round(Math.max(0, Math.min(1, (clientX - rect.left) / rect.width)) * (activePts.length - 1));
   const pt = activePts[idx];
   if (!pt) return;
-
-  const W = 480, H = 175, top = 34, bot = 10;
+  const W = 480, H = 155, top = 30, bot = 8;
   const ys = activePts.map(p => p[1]);
   const mn = Math.min(...ys), mx = Math.max(...ys), sp = (mx - mn) || 1, flat = mx === mn;
   const cx = (idx / (activePts.length - 1)) * W;
   const cy = top + (flat ? 0.5 : 1 - (pt[1] - mn) / sp) * (H - top - bot);
-
   const cLine = $("cLine"), cDot = $("cDot");
   if (cLine && cDot) {
-    cLine.setAttribute("x1", cx.toFixed(1));
-    cLine.setAttribute("x2", cx.toFixed(1));
-    cLine.style.display = "block";
-    cDot.setAttribute("cx", cx.toFixed(1));
-    cDot.setAttribute("cy", cy.toFixed(1));
-    cDot.style.display = "block";
+    cLine.setAttribute("x1", cx.toFixed(1)); cLine.setAttribute("x2", cx.toFixed(1)); cLine.style.display = "block";
+    cDot.setAttribute("cx", cx.toFixed(1)); cDot.setAttribute("cy", cy.toFixed(1)); cDot.style.display = "block";
   }
-
   const d = cur === "gold" ? 2 : 3;
   const dtStr = new Date(pt[0]).toLocaleString("en-GB", {
     day: "2-digit", month: "short", year: range === "1Y" ? "numeric" : undefined,
-    hour: range === "1D" || range === "1W" ? "2-digit" : undefined,
-    minute: range === "1D" || range === "1W" ? "2-digit" : undefined
+    hour: (range === "1D" || range === "1W") ? "2-digit" : undefined,
+    minute: (range === "1D" || range === "1W") ? "2-digit" : undefined
   });
   $("cLo").style.color = "var(--txt)";
   $("cLo").textContent = `${dtStr} · ${usd(pt[1], d)}`;
@@ -1321,29 +1388,88 @@ function handlePointer(clientX) {
 }
 
 function clearPointer() {
-  const cLine = $("cLine"), cDot = $("cDot");
-  if (cLine) cLine.style.display = "none";
-  if (cDot) cDot.style.display = "none";
-  updateChartHeaderDefault();
+  if ($("cLine")) $("cLine").style.display = "none";
+  if ($("cDot")) $("cDot").style.display = "none";
+  updateChartCap();
 }
 
 chartBox.addEventListener("mousemove", e => handlePointer(e.clientX));
 chartBox.addEventListener("mouseleave", clearPointer);
-chartBox.addEventListener("touchmove", e => {
-  if (e.touches && e.touches[0]) handlePointer(e.touches[0].clientX);
-}, { passive: true });
+chartBox.addEventListener("touchmove", e => { if (e.touches?.[0]) handlePointer(e.touches[0].clientX); }, { passive: true });
 chartBox.addEventListener("touchend", clearPointer);
 
 async function loadChart(silent = false) {
-  const metal = cur, rangeAtStart = range;
-  if (!silent && !$("svg").innerHTML) {
-    $("cmsg").style.display = "flex";
-    $("cmsg").textContent = "កំពុងទាញយកក្រាហ្វ...";
-  }
-  const pts = await getHistorySeries(metal, rangeAtStart);
-  if (metal !== cur || range !== rangeAtStart) return;
+  const metal = cur, rngNow = range;
+  if (!silent) { $("cmsg").style.display = "flex"; $("cmsg").textContent = "កំពុងទាញយកក្រាហ្វ..."; }
+  const pts = await getHistorySeries(metal, rngNow);
+  if (metal !== cur || range !== rngNow) return;
   drawChart(pts);
 }
+
+/* === DATE LOOKUP === */
+const todayISO = getDayKey();
+$("dt").max = todayISO;
+
+async function findHistoricalPrice(metal, dateStr) {
+  if (dateStr >= todayISO && S[metal].p > 0) return { date: todayISO, price: S[metal].p, exact: true };
+  const targetMs = Date.parse(dateStr + "T00:00:00Z"), DAY = 864e5;
+  const cands = [0, 1, 2, 3, 4].map(o => fmtDateUTC(targetMs - o * DAY));
+  const checks = await Promise.all(cands.map(async dStr => {
+    const p = await fetchCdnDay(metal, dStr);
+    return p ? { date: dStr, price: p, exact: dStr === dateStr } : null;
+  }));
+  const hit = checks.find(Boolean);
+  if (hit) return hit;
+
+  if (metal === "gold") {
+    try {
+      const arr = JSON.parse(await fetchText(`https://api.binance.com/api/v3/klines?symbol=PAXGUSDT&interval=1d&startTime=${targetMs - 7 * DAY}&endTime=${targetMs + DAY - 1}&limit=10`, 4500));
+      if (Array.isArray(arr) && arr.length) {
+        const last = arr[arr.length - 1], fd = fmtDateUTC(Number(last[0]));
+        return { date: fd, price: parseFloat(Number(last[4]).toFixed(2)), exact: fd === dateStr };
+      }
+    } catch (e) {}
+  }
+  throw new Error("not_found");
+}
+
+async function lookupDate() {
+  const v = $("dt").value, out = $("dres"), metal = cur;
+  if (!v) { out.textContent = "សូមជ្រើសរើសថ្ងៃជាមុនសិន"; return; }
+  out.textContent = "កំពុងស្វែងរកតម្លៃ...";
+  try {
+    const hit = await findHistoricalPrice(metal, v);
+    if (cur !== metal) return;
+    const shown = hit.exact ? v : `${hit.date} (ជិតបំផុតមុន ${v})`;
+    const p = hit.price, now = S[metal].p, diff = now > 0 ? ((now / p) - 1) * 100 : 0;
+    const d = metal === "gold" ? 2 : 3, tam = p * 37.5 / OZ, chi = p * 3.75 / OZ;
+    out.innerHTML = `
+      <div class="dres-card">
+        <div>
+          <small style="color:var(--mut)">${shown} · ${SYM[metal]}/USD</small>
+          <b>${usd(p, d)} <span style="font-size:11px;color:var(--mut);font-weight:500">/ oz</span></b>
+          <small style="color:var(--mut)">1 ជី: ${usd(chi, 2)} · ${khr(tam * S.fx)} / តម្លឹង</small>
+        </div>
+        <div style="text-align:right">
+          <small style="color:var(--mut)">1 តម្លឹង: <strong style="color:var(--txt)">${usd(tam, 2)}</strong></small>
+          <div class="${diff >= 0 ? "up" : "dn"}" style="font:600 13px 'JetBrains Mono',monospace;margin-top:4px">
+            ${diff >= 0 ? "▲ +" : "▼ "}${diff.toFixed(2)}%
+          </div>
+        </div>
+      </div>`;
+  } catch (e) {
+    out.textContent = "មិនមានទិន្នន័យសម្រាប់ថ្ងៃនេះទេ សូមសាកថ្ងៃផ្សេង។";
+  }
+}
+
+/* === UI EVENTS === */
+$("tg").onclick = () => { cur = "gold"; render(); loadChart(); if (S.gold.p <= 0) fetchPrice(); if ($("dt").value) lookupDate(); };
+$("ts").onclick = () => { cur = "silver"; render(); loadChart(); if (S.silver.p <= 0) fetchPrice(); if ($("dt").value) lookupDate(); };
+$("refreshBtn").onclick = () => fetchPrice();
+$("gearBtn").onclick = () => $("settingsBox").classList.toggle("open");
+$("dbtn").onclick = lookupDate;
+$("dt").onchange = lookupDate;
+$("dt").onkeydown = e => { if (e.key === "Enter") lookupDate(); };
 
 document.querySelectorAll("#rng button").forEach(b => {
   b.onclick = () => {
@@ -1353,195 +1479,266 @@ document.querySelectorAll("#rng button").forEach(b => {
   };
 });
 
-$("tg").onclick = () => {
-  cur = "gold";
-  render();
-  loadChart();
-  if ($("dt").value) lookupDate();
-};
-
-$("ts").onclick = () => {
-  cur = "silver";
-  render();
-  loadChart();
-  if ($("dt").value) lookupDate();
-};
-
-/* === HISTORICAL DATE LOOKUP (មើលតម្លៃចាស់តាមថ្ងៃខែឆ្នាំ) === */
-const todayISO = new Date().toISOString().slice(0, 10);
-$("dt").max = todayISO;
-
-async function findHistoricalPrice(metal, dateStr) {
-  // ប្រសិនបើជ្រើសរើសថ្ងៃនេះ ប្រើតម្លៃបច្ចុប្បន្នផ្ទាល់
-  if (dateStr >= todayISO) {
-    return { date: todayISO, price: S[metal].p, exact: true };
-  }
-
-  const targetMs = Date.parse(dateStr + "T00:00:00Z");
-  const DAY = 864e5;
-
-  // 1. ស្វែងរកតាម CDN Currency API (ពិនិត្យថ្ងៃដែលជ្រើសរើស និង ៤ ថ្ងៃមុននោះបើថ្ងៃនោះមិនទាន់មាន)
-  const candidateDates = [0, 1, 2, 3, 4].map(offset => fmtDateUTC(targetMs - offset * DAY));
-  const cdnChecks = await Promise.all(
-    candidateDates.map(async dStr => {
-      const p = await fetchCdnDay(metal, dStr);
-      return p ? { date: dStr, price: p, exact: dStr === dateStr } : null;
-    })
-  );
-  const cdnHit = cdnChecks.find(Boolean);
-  if (cdnHit) return cdnHit;
-
-  // 2. សម្រាប់មាស (XAU)៖ ស្វែងរកតាម Binance PAXGUSDT ប្រវត្តិប្រចាំថ្ងៃ (គាំទ្រដល់ឆ្នាំ 2019)
-  if (metal === "gold") {
-    try {
-      const endMs = targetMs + DAY - 1;
-      const startMs = targetMs - 7 * DAY;
-      const u = `https://api.binance.com/api/v3/klines?symbol=PAXGUSDT&interval=1d&startTime=${startMs}&endTime=${endMs}&limit=10`;
-      const r = await fetch(u);
-      if (r.ok) {
-        const arr = await r.json();
-        if (Array.isArray(arr) && arr.length > 0) {
-          const last = arr[arr.length - 1];
-          const foundDate = fmtDateUTC(Number(last[0]));
-          return {
-            date: foundDate,
-            price: parseFloat(Number(last[4]).toFixed(2)),
-            exact: foundDate === dateStr
-          };
-        }
-      }
-    } catch (e) {}
-  }
-
-  // 3. ស្វែងរកតាម Yahoo Finance Historical Chart
-  try {
-    const yfSym = metal === "gold" ? "GC=F" : "SI=F";
-    const p1 = Math.floor((targetMs - 7 * DAY) / 1000);
-    const p2 = Math.floor((targetMs + DAY) / 1000);
-    const targetUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yfSym)}?period1=${p1}&period2=${p2}&interval=1d`;
-    const proxies = [
-      `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`,
-      `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`
-    ];
-    for (const pUrl of proxies) {
-      try {
-        const r = await fetch(pUrl);
-        if (!r.ok) continue;
-        const j = await r.json();
-        const res = j?.chart?.result?.[0];
-        const ts = res?.timestamp || [];
-        const cl = res?.indicators?.quote?.[0]?.close || [];
-        for (let i = ts.length - 1; i >= 0; i--) {
-          if (ts[i] * 1000 <= targetMs + DAY && cl[i] > 0) {
-            const foundDate = fmtDateUTC(ts[i] * 1000);
-            return {
-              date: foundDate,
-              price: parseFloat(cl[i].toFixed(metal === "gold" ? 2 : 3)),
-              exact: foundDate === dateStr
-            };
-          }
-        }
-      } catch (e) {}
-    }
-  } catch (e) {}
-
-  throw new Error("not_found");
-}
-
-async function lookupDate(e) {
-  if (e && e.clientX) createRipple(e, $("dbtn"));
-  const v = $("dt").value, out = $("dres"), metal = cur;
-  if (!v) {
-    out.textContent = "សូមជ្រើសរើសថ្ងៃជាមុនសិន";
+$("saveSetBtn").onclick = () => {
+  const p = parseFloat($("in").value), f = parseFloat($("fx").value), key = $("tdKey").value.trim();
+  const keyChanged = key !== S.tdKey;
+  S.tdKey = key;
+  if (f > 0) S.fx = f;
+  if (p > 0 && p !== S[cur].p && !keyChanged) {
+    const m = S[cur], dec = cur === "gold" ? 2 : 3;
+    const base = m.prevClose > 0 ? m.prevClose : p;
+    const dir = m.p > 0 ? (p > m.p ? 1 : -1) : 0;
+    m.p = parseFloat(p.toFixed(dec));
+    m.ch = parseFloat((m.p - base).toFixed(dec));
+    m.pc = base ? parseFloat(((m.ch / base) * 100).toFixed(2)) : 0;
+    m.hi = Math.max(m.hi || m.p, m.p);
+    m.lo = Math.min(m.lo || m.p, m.p);
+    m.src = "Manual";
+    stamp();
+    save();
+    render(dir);
     return;
   }
-  out.textContent = "កំពុងស្វែងរកតម្លៃក្នុងអតីតកាល...";
+  save();
+  render();
+  if (keyChanged || S[cur].p <= 0) {
+    hcache = {};
+    fetchPrice().then(() => loadChart());
+  }
+};
 
-  try {
-    const hit = await findHistoricalPrice(metal, v);
-    if (cur !== metal) return;
-    const shown = hit.exact ? v : `${hit.date} (តម្លៃទីផ្សារជិតបំផុតមុន ${v})`;
-    const p = hit.price;
-    const now = S[metal].p;
-    const diff = ((now / p) - 1) * 100;
-    const d = metal === "gold" ? 2 : 3;
-    const tamlung = p * 37.5 / OZ;
-    const chi = p * 3.75 / OZ;
+function startAuto() {
+  if (timer) clearInterval(timer);
+  timer = setInterval(fetchPrice, 15000);
+  $("autoBtn").classList.add("on");
+  $("autoBtn").textContent = "ស្វ័យប្រវត្តិ៖ 15វិនាទី (បើក)";
+}
 
-    out.innerHTML = `
-      <div class="c">
-        <div>
-          <small>${shown} · ${SYM[metal]}/USD</small>
-          <b>${usd(p, d)} <span style="font-size:12px;color:var(--mut);font-weight:500">/ oz</span></b>
-          <small style="margin-top:2px">1 ជី: ${usd(chi, 2)} · ${khr(tamlung * S.fx)} / តម្លឹង</small>
-        </div>
-        <div style="text-align:right">
-          <small>1 តម្លឹង: <strong style="color:var(--txt)">${usd(tamlung, 2)}</strong></small>
-          <i class="${diff >= 0 ? "up" : "dn"}" style="color:inherit;display:block;margin-top:4px">
-            ធៀបបច្ចុប្បន្ន ${diff >= 0 ? "▲ +" : "▼ "}${diff.toFixed(2)}%
-          </i>
-        </div>
-      </div>`;
-  } catch (err) {
-    out.textContent = "មិនអាចទាញយកទិន្នន័យសម្រាប់ថ្ងៃនេះបានទេ។ សូមជ្រើសរើសថ្ងៃផ្សេងទៀត។";
+$("autoBtn").onclick = () => {
+  if (timer) {
+    clearInterval(timer); timer = null;
+    $("autoBtn").classList.remove("on");
+    $("autoBtn").textContent = "ស្វ័យប្រវត្តិ៖ បិទ";
+  } else {
+    fetchPrice();
+    startAuto();
+  }
+};
+
+/* =================================================
+   INTERACTIVE DYNAMIC CANVAS ENGINE
+   (Floating Dust + Constellation Lines + Cursor Glow + Market Shockwaves)
+   ================================================= */
+const cvs = $("bgCanvas");
+const ctx = cvs.getContext("2d");
+const auroraWrap = $("auroraWrap");
+let CW = 0, CH = 0, DPR = Math.min(window.devicePixelRatio || 1, 2);
+let mouse = { x: -999, y: -999, active: false };
+let particles = [];
+let waves = [];
+let shooters = [];
+
+function resizeCanvas() {
+  CW = window.innerWidth;
+  CH = window.innerHeight;
+  cvs.width = Math.floor(CW * DPR);
+  cvs.height = Math.floor(CH * DPR);
+  cvs.style.width = CW + "px";
+  cvs.style.height = CH + "px";
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+  const count = Math.min(68, Math.max(32, Math.floor((CW * CH) / 19000)));
+  if (particles.length !== count) {
+    particles = Array.from({ length: count }, () => ({
+      x: Math.random() * CW,
+      y: Math.random() * CH,
+      vx: (Math.random() - 0.5) * 0.36,
+      vy: -(Math.random() * 0.35 + 0.08),
+      r: Math.random() * 2.1 + 0.7,
+      a: Math.random() * 0.65 + 0.2,
+      phase: Math.random() * Math.PI * 2,
+      speed: Math.random() * 0.02 + 0.008
+    }));
   }
 }
 
-$("dbtn").onclick = lookupDate;
-$("dt").onchange = () => lookupDate();
-$("dt").onkeydown = e => { if (e.key === "Enter") lookupDate(); };
+window.addEventListener("resize", resizeCanvas);
+resizeCanvas();
 
-/* === PARTICLE SHIMMER CANVAS === */
-const cvs = $("particles"), ctx = cvs.getContext("2d");
-let W, H, pts = [];
-function resize() {
-  W = cvs.width = window.innerWidth;
-  H = cvs.height = window.innerHeight;
-}
-window.addEventListener("resize", resize);
-resize();
+// Parallax + Interactive Cursor Glow
+window.addEventListener("mousemove", e => {
+  mouse.x = e.clientX;
+  mouse.y = e.clientY;
+  mouse.active = true;
+  const px = (e.clientX / CW - 0.5) * -22;
+  const py = (e.clientY / CH - 0.5) * -22;
+  auroraWrap.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0)`;
+}, { passive: true });
 
-for (let i = 0; i < 42; i++) {
-  pts.push({
-    x: Math.random() * W,
-    y: Math.random() * H,
-    r: Math.random() * 2.2 + 0.6,
-    vy: -(Math.random() * 0.45 + 0.15),
-    vx: (Math.random() - 0.5) * 0.3,
-    a: Math.random() * 0.65 + 0.15,
-    da: (Math.random() * 0.012 + 0.004) * (Math.random() < 0.5 ? 1 : -1)
+window.addEventListener("mouseleave", () => {
+  mouse.active = false;
+  auroraWrap.style.transform = "translate3d(0,0,0)";
+});
+
+window.addEventListener("touchmove", e => {
+  if (e.touches?.[0]) {
+    mouse.x = e.touches[0].clientX;
+    mouse.y = e.touches[0].clientY;
+    mouse.active = true;
+  }
+}, { passive: true });
+window.addEventListener("touchend", () => { mouse.active = false; });
+
+function spawnShockwave(dir) {
+  waves.push({
+    x: CW / 2,
+    y: CH * 0.32,
+    r: 30,
+    maxR: Math.max(CW, CH) * 0.75,
+    alpha: 0.45,
+    color: dir > 0 ? "34, 211, 138" : "255, 107, 107"
   });
 }
 
-function drawParticles() {
-  ctx.clearRect(0, 0, W, H);
-  const isGold = cur === "gold";
-  for (const p of pts) {
-    p.x += p.vx;
-    p.y += p.vy;
-    p.a += p.da;
-    if (p.a > 0.8 || p.a < 0.1) p.da *= -1;
-    if (p.y < -10) { p.y = H + 10; p.x = Math.random() * W; }
-    if (p.x < -10) p.x = W + 10;
-    if (p.x > W + 10) p.x = -10;
+function maybeSpawnShooter() {
+  if (shooters.length < 2 && Math.random() < 0.007) {
+    const startX = Math.random() * CW * 0.8;
+    const startY = Math.random() * CH * 0.4;
+    shooters.push({
+      x: startX,
+      y: startY,
+      vx: 6 + Math.random() * 4,
+      vy: 2.2 + Math.random() * 1.8,
+      life: 1
+    });
+  }
+}
 
+const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function animateBg() {
+  ctx.clearRect(0, 0, CW, CH);
+  const isGold = cur === "gold";
+  const rgb = isGold ? "255, 212, 59" : "186, 218, 255";
+  const lineRgb = isGold ? "245, 185, 53" : "148, 197, 255";
+
+  // 1. Subtle Ambient Wave Lines (Live Liquidity Waves)
+  const t = performance.now() * 0.00055;
+  ctx.save();
+  ctx.lineWidth = 1.1;
+  for (let w = 0; w < 2; w++) {
     ctx.beginPath();
-    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-    ctx.fillStyle = isGold
-      ? `rgba(255, 210, 63, ${p.a})`
-      : `rgba(180, 212, 255, ${p.a})`;
-    ctx.shadowBlur = 10;
-    ctx.shadowColor = isGold ? "#ffd23f" : "#7aa2ff";
+    const baseY = CH * (0.28 + w * 0.42);
+    for (let x = 0; x <= CW; x += 28) {
+      const y = baseY + Math.sin(x * 0.0045 + t * (1.2 + w * 0.4) + w * 2) * 26 + Math.cos(x * 0.009 - t) * 12;
+      if (x === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = `rgba(${lineRgb}, ${0.065 - w * 0.02})`;
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // 2. Cursor Halo Glow
+  if (mouse.active) {
+    const g = ctx.createRadialGradient(mouse.x, mouse.y, 0, mouse.x, mouse.y, 170);
+    g.addColorStop(0, `rgba(${rgb}, 0.14)`);
+    g.addColorStop(1, `rgba(${rgb}, 0)`);
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(mouse.x, mouse.y, 170, 0, Math.PI * 2);
     ctx.fill();
   }
-  requestAnimationFrame(drawParticles);
-}
-drawParticles();
 
-render();
-loadChart();
-fetchPrice();
-startAuto();
+  // 3. Particles + Constellation Connections
+  const linkDist = 115;
+  for (let i = 0; i < particles.length; i++) {
+    const p = particles[i];
+    p.phase += p.speed;
+    p.x += p.vx;
+    p.y += p.vy;
+
+    if (mouse.active) {
+      const dx = p.x - mouse.x, dy = p.y - mouse.y;
+      const d = Math.hypot(dx, dy);
+      if (d < 120 && d > 0) {
+        p.x += (dx / d) * 0.45;
+        p.y += (dy / d) * 0.45;
+      }
+    }
+
+    if (p.y < -12) { p.y = CH + 12; p.x = Math.random() * CW; }
+    if (p.x < -12) p.x = CW + 12;
+    if (p.x > CW + 12) p.x = -12;
+
+    for (let j = i + 1; j < particles.length; j++) {
+      const q = particles[j];
+      const dist = Math.hypot(p.x - q.x, p.y - q.y);
+      if (dist < linkDist) {
+        const op = (1 - dist / linkDist) * 0.14;
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(q.x, q.y);
+        ctx.strokeStyle = `rgba(${lineRgb}, ${op.toFixed(3)})`;
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+      }
+    }
+
+    const alpha = Math.max(0.12, Math.min(0.9, p.a + Math.sin(p.phase) * 0.25));
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(${rgb}, ${alpha.toFixed(3)})`;
+    ctx.shadowBlur = 10;
+    ctx.shadowColor = `rgba(${rgb}, 0.8)`;
+    ctx.fill();
+  }
+  ctx.shadowBlur = 0;
+
+  // 4. Occasional Shooting Sparkles
+  maybeSpawnShooter();
+  for (let i = shooters.length - 1; i >= 0; i--) {
+    const s = shooters[i];
+    const grad = ctx.createLinearGradient(s.x, s.y, s.x - s.vx * 11, s.y - s.vy * 11);
+    grad.addColorStop(0, `rgba(${rgb}, ${(s.life * 0.8).toFixed(2)})`);
+    grad.addColorStop(1, `rgba(${rgb}, 0)`);
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(s.x, s.y);
+    ctx.lineTo(s.x - s.vx * 11, s.y - s.vy * 11);
+    ctx.stroke();
+
+    s.x += s.vx;
+    s.y += s.vy;
+    s.life -= 0.022;
+    if (s.life <= 0 || s.x > CW + 120 || s.y > CH + 120) shooters.splice(i, 1);
+  }
+
+  // 5. Price-Tick Expanding Shockwaves
+  for (let i = waves.length - 1; i >= 0; i--) {
+    const wv = waves[i];
+    wv.r += (wv.maxR - wv.r) * 0.055 + 3;
+    wv.alpha *= 0.94;
+    ctx.beginPath();
+    ctx.arc(wv.x, wv.y, wv.r, 0, Math.PI * 2);
+    ctx.strokeStyle = `rgba(${wv.color}, ${wv.alpha.toFixed(3)})`;
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+    if (wv.alpha < 0.015 || wv.r >= wv.maxR) waves.splice(i, 1);
+  }
+
+  if (!reduceMotion) requestAnimationFrame(animateBg);
+}
+
+animateBg();
+
+(async function init() {
+  render();
+  await fetchPrice();
+  loadChart();
+  startAuto();
+})();
 </script>
 </body>
 </html>
