@@ -1432,6 +1432,11 @@ a:focus-visible,button:focus-visible,[role="button"]:focus-visible{ outline:2px 
 .kg-dres .kg-c{ text-align:left; display:flex; justify-content:space-between; align-items:center; gap:8px; padding:12px 14px; }
 .kg-dres .kg-c b{ display:inline-block; margin:2px 0; font-size:19px; }
 .kg-up{ color:var(--kg-up); } .kg-dn{ color:var(--kg-dn); }
+.kg-row .kg-keyfield{ flex:1 1 100%; grid-column:1 / -1; min-width:0; }
+.kg-keyfield input{ font-family:"JetBrains Mono",monospace !important; font-size:12px !important; }
+.kg-flash-up{ animation:kgFlashUp .9s ease-out; } .kg-flash-dn{ animation:kgFlashDn .9s ease-out; }
+@keyframes kgFlashUp{ 0%{ filter:drop-shadow(0 0 14px rgba(95,211,154,.9)); } 100%{ filter:none; } }
+@keyframes kgFlashDn{ 0%{ filter:drop-shadow(0 0 14px rgba(255,123,107,.9)); } 100%{ filter:none; } }
 
 /* Top banner: "Por ICT News" and "Membership" enabled */
 /* #navNewsLink,#navMembershipLink,#mobileNewsLink,#mobileMembershipLink{ display:none !important; } */
@@ -2413,6 +2418,7 @@ a:focus-visible,button:focus-visible,[role="button"]:focus-visible{ outline:2px 
             <div class="kg-row">
               <label>តម្លៃ Spot USD / អោន (oz)<input id="kgIn" type="number" step="0.01" inputmode="decimal"></label>
               <label>អត្រាប្រាក់រៀល (៛ / 1 USD)<input id="kgFx" type="number" step="1" inputmode="numeric"></label>
+              <label class="kg-keyfield">TwelveData API Key (ស្រេចចិត្ត — ឥតគិតថ្លៃ សម្រាប់ Spot ផ្ទាល់ 100%)<input id="kgTdKey" type="text" autocomplete="off" spellcheck="false" placeholder="បិទភ្ជាប់ Key ពី twelvedata.com (បើមាន)"></label>
             </div>
             <div class="kg-btn-row">
               <button type="button" class="kg-btn-prime" id="kgUp">
@@ -5701,865 +5707,787 @@ a:focus-visible,button:focus-visible,[role="button"]:focus-visible{ outline:2px 
   </script>
 
   <!-- ==========================================
-       KHMER GOLD & SILVER PRIME — LIVE SPOT ENGINE
-       (GoldPrice.org → gold-api.com fallback + open.er-api.com USD/KHR)
+       KHMER GOLD & SILVER PRIME — LIVE SPOT ENGINE (v2, synced with khmergold.html)
+       Validated multi-source fetch: TwelveData (optional key) → GoldPrice.org → Stooq
+       → Swissquote → Binance PAXG / OKX XAUT (gold) · gold-api / CDN (silver)
+       + live history chart (1D/1W/1M/1Y) + date lookup + USD→KHR rate.
+       Uses the SAME localStorage keys as khmergold.html so both pages stay in sync.
        ========================================== -->
   <script>
-    (function () {
-      'use strict';
+  (function () {
+    'use strict';
 
-      const OZ = 31.1035;
-      const S = {
-        gold:   { p: 4118.83, ch: 50.90, pc: 1.25, hi: 4147.03, lo: 4026.96 },
-        silver: { p: 52.48,   ch: 0.66,  pc: 1.28, hi: 53.58,   lo: 51.28 },
-        fx: 4065,
-        t: '9 Nov 2026'
-      };
-      let cur = 'gold', timer = null;
+    const root = document.getElementById('kgRoot');
+    if (!root) return;
 
-      try {
-        const x = JSON.parse(localStorage.getItem('khgold_spot') || 'null');
-        if (x && x.gold && x.silver) Object.assign(S, x);
-      } catch (e) { /* storage unavailable */ }
+    const OZ = 31.1034768;
+    const SYM = { gold: 'XAU', silver: 'XAG' };
+    const STORAGE_KEY = 'kh_hangcheng_spot_v1';
+    const TICKS_KEY = 'kh_hangcheng_ticks_v1';
+    const getDayKey = () => new Date().toISOString().slice(0, 10);
 
-      const $ = (id) => document.getElementById(id);
-      const root = $('kgRoot');
-      if (!root) return;
+    // clean up keys from older versions of the dashboard / standalone page
+    try { ['khgold_spot', 'khgold_spot_v2', 'khgold_spot_v3', 'khgold_spot_v4', 'khgold_spot_v5', 'khgold_spot_v6'].forEach(k => localStorage.removeItem(k)); } catch (e) {}
 
-      const usd = (v, d) => '$' + v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
-      const khr = (v) => {
-        const r = Math.round(v);
-        return r >= 1e6 ? (r / 1e6).toFixed(2) + 'M ៛' : r.toLocaleString('en-US') + ' ៛';
-      };
+    const S = {
+      gold:   { p: 0, prevClose: 0, ch: 0, pc: 0, hi: 0, lo: 0, dayKey: getDayKey(), src: '' },
+      silver: { p: 0, prevClose: 0, ch: 0, pc: 0, hi: 0, lo: 0, dayKey: getDayKey(), src: '' },
+      fx: 4100,
+      tdKey: '',
+      t: 'កំពុងភ្ជាប់ទៅទីផ្សារ Spot...'
+    };
 
-      function render(flashDir) {
-        flashDir = flashDir || 0;
-        const m = S[cur], d = cur === 'gold' ? 2 : 3, u = m.ch >= 0;
-        const priceEl = $('kgPrice');
-        priceEl.textContent = usd(m.p, d);
-        priceEl.style.color = cur === 'gold' ? 'var(--kg-gold)' : 'var(--kg-sil)';
-        root.dataset.m = cur;
+    let cur = 'gold', range = '1D', timer = null;
+    let activePts = [], isFetching = false;
+    let ticks = { gold: [], silver: [] }, hcache = {}, dayCache = {};
 
-        if (flashDir !== 0) {
-          priceEl.classList.remove('kg-flash-up', 'kg-flash-dn');
-          void priceEl.offsetWidth;
-          priceEl.classList.add(flashDir > 0 ? 'kg-flash-up' : 'kg-flash-dn');
+    // ---- restore saved state ----
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+      if (saved) {
+        const today = getDayKey();
+        for (const k of ['gold', 'silver']) {
+          if (saved[k] && saved[k].p > 0) {
+            S[k].p = saved[k].p;
+            S[k].prevClose = saved[k].prevClose || saved[k].p;
+            S[k].src = saved[k].src || '';
+            if (saved[k].dayKey === today) {
+              S[k].hi = saved[k].hi || saved[k].p;
+              S[k].lo = saved[k].lo || saved[k].p;
+              S[k].ch = saved[k].ch || 0;
+              S[k].pc = saved[k].pc || 0;
+            } else { S[k].hi = saved[k].p; S[k].lo = saved[k].p; }
+            S[k].dayKey = today;
+          }
         }
+        if (saved.fx > 0) S.fx = saved.fx;
+        if (saved.tdKey) S.tdKey = saved.tdKey;
+        if (saved.t) S.t = saved.t;
+      }
+    } catch (e) {}
+    try {
+      const t = JSON.parse(localStorage.getItem(TICKS_KEY) || 'null');
+      if (t) for (const k of ['gold', 'silver']) ticks[k] = (t[k] || []).slice(-500);
+    } catch (e) {}
 
+    const $ = (id) => document.getElementById(id);
+    const usd = (v, d = 2) => (!v || !isFinite(v)) ? '-' : '$' + Number(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+    const khr = (v) => {
+      if (!v || !isFinite(v)) return '-';
+      const r = Math.round(v);
+      return r >= 1e6 ? (r / 1e6).toFixed(2) + 'M ៛' : r.toLocaleString('en-US') + ' ៛';
+    };
+    const fmtDateUTC = (ms) => new Date(ms).toISOString().slice(0, 10);
+
+    function save() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(S)); } catch (e) {} }
+    function stamp() {
+      S.t = new Date().toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    }
+
+    /* ================= RENDER ================= */
+    function render(flashDir) {
+      flashDir = flashDir || 0;
+      const m = S[cur], d = cur === 'gold' ? 2 : 3, u = m.ch >= 0;
+      root.dataset.m = cur;
+
+      const priceEl = $('kgPrice');
+      priceEl.textContent = m.p > 0 ? usd(m.p, d) : '...';
+      if (flashDir !== 0 && m.p > 0) {
+        priceEl.classList.remove('kg-flash-up', 'kg-flash-dn');
+        void priceEl.offsetWidth;
+        priceEl.classList.add(flashDir > 0 ? 'kg-flash-up' : 'kg-flash-dn');
+      }
+
+      if (m.p > 0) {
         $('kgChg').className = 'kg-chg ' + (u ? 'kg-up' : 'kg-dn');
-        $('kgChg').textContent = (u ? '▲ +' : '▼ ') + m.ch.toFixed(2) + ' (' + m.pc.toFixed(2) + '%)';
-        $('kgStamp').textContent = S.t;
+        $('kgChg').textContent = (u ? '▲ +' : '▼ ') + m.ch.toFixed(2) + ' (' + (u ? '+' : '') + m.pc.toFixed(2) + '%) · 1D';
+      } else {
+        $('kgChg').textContent = '';
+      }
+      $('kgStamp').textContent = m.src ? S.t + ' · ' + m.src : S.t;
 
-        const units = [
-          ['អោន (1 oz)', OZ],
-          ['តម្លឹង (37.5g)', 37.5],
-          ['ជី (3.75g)', 3.75],
-          ['ហ៊ុន (0.375g)', 0.375],
-          ['ក្រាម (1g)', 1],
-          ['គីឡូ (1kg)', 1000]
-        ];
-        $('kgGrid').innerHTML = units.map(([n, g]) => {
-          const v = m.p * g / OZ;
-          return `<div class="kg-c"><small>${n}</small><b>${usd(v, v < 1000 ? 2 : 0)}</b><i>${khr(v * S.fx)}</i></div>`;
-        }).join('');
+      const units = [
+        ['អោន (1 oz)', OZ, cur === 'gold' ? 0 : 2],
+        ['តម្លឹង (37.5g)', 37.5, cur === 'gold' ? 0 : 2],
+        ['ជី (3.75g)', 3.75, 2],
+        ['ហ៊ុន (0.375g)', 0.375, 2],
+        ['ក្រាម (1g)', 1, 2],
+        ['គីឡូ (1kg)', 1000, 0]
+      ];
+      $('kgGrid').innerHTML = units.map(([n, g, dec]) => {
+        const v = m.p > 0 ? m.p * g / OZ : 0;
+        return `<div class="kg-c"><small>${n}</small><b>${v > 0 ? usd(v, dec) : '-'}</b><i>${v > 0 ? khr(v * S.fx) : '-'}</i></div>`;
+      }).join('');
 
-        // Mirror the live gold spot onto the "Gold Prime Khmer" feature card
-        const g = S.gold, gu = g.ch >= 0;
-        const cp = $('goldKhCardPrice'), cc = $('goldKhCardChg');
-        if (cp) cp.textContent = 'XAU ' + usd(g.p, 2);
-        if (cc) {
-          cc.textContent = (gu ? '▲ +' : '▼ ') + g.pc.toFixed(2) + '%';
-          cc.className = 'goldkh-chg ' + (gu ? 'is-up' : 'is-down');
-        }
-
-        $('kgHi').textContent = usd(m.hi, d);
-        $('kgLo').textContent = usd(m.lo, d);
-        $('kgIn').value = m.p;
-        $('kgFx').value = S.fx;
-        $('kgTabGold').classList.toggle('on', cur === 'gold');
-        $('kgTabSilver').classList.toggle('on', cur === 'silver');
-
-        root.dispatchEvent(new CustomEvent('kg-spot-updated'));
+      // mirror live gold spot onto the "Gold Prime Khmer" feature card
+      const g = S.gold, gu = g.ch >= 0;
+      const cp = $('goldKhCardPrice'), cc = $('goldKhCardChg');
+      if (cp) cp.textContent = g.p > 0 ? 'XAU ' + usd(g.p, 2) : '--';
+      if (cc) {
+        cc.textContent = g.p > 0 ? (gu ? '▲ +' : '▼ ') + g.pc.toFixed(2) + '%' : '--';
+        cc.className = 'goldkh-chg ' + (gu ? 'is-up' : 'is-down');
       }
 
-      function save() { try { localStorage.setItem('khgold_spot', JSON.stringify(S)); } catch (e) { /* ignore */ } }
-      function stamp() {
-        const n = new Date();
-        S.t = n.toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
-      }
+      $('kgHi').textContent = m.hi > 0 ? usd(m.hi, d) : '-';
+      $('kgLo').textContent = m.lo > 0 ? usd(m.lo, d) : '-';
 
-      $('kgTabGold').onclick = () => { cur = 'gold'; render(); };
-      $('kgTabSilver').onclick = () => { cur = 'silver'; render(); };
-
-      function manual() {
-        const p = parseFloat($('kgIn').value), f = parseFloat($('kgFx').value), m = S[cur];
-        let dir = 0;
-        if (f > 0) S.fx = f;
-        if (p > 0 && p !== m.p) {
-          dir = p > m.p ? 1 : -1;
-          m.ch = p - m.p;
-          m.pc = (m.ch / m.p) * 100;
-          m.p = p;
-          m.hi = Math.max(m.hi, p);
-          m.lo = Math.min(m.lo, p);
-          stamp();
-        }
-        save();
-        render(dir);
-      }
-      $('kgIn').onchange = manual;
-      $('kgFx').onchange = manual;
-
-      // Click ripple on the buttons
-      function createRipple(event, btn) {
-        const circle = document.createElement('span');
-        const diameter = Math.max(btn.clientWidth, btn.clientHeight);
-        const radius = diameter / 2;
-        const rect = btn.getBoundingClientRect();
-        circle.style.width = circle.style.height = diameter + 'px';
-        circle.style.left = (event.clientX - rect.left - radius) + 'px';
-        circle.style.top = (event.clientY - rect.top - radius) + 'px';
-        circle.classList.add('kg-ripple');
-        const existing = btn.querySelector('.kg-ripple');
-        if (existing) existing.remove();
-        btn.appendChild(circle);
-      }
-
-      async function fetchPrice(e) {
-        const upBtn = $('kgUp');
-        const upTxt = $('kgUpTxt');
-        if (e && e.clientX) createRipple(e, upBtn);
-
-        upBtn.classList.add('loading');
-        upTxt.textContent = 'កំពុងទាញយកតម្លៃ...';
-        const msg = $('kgMsg');
-        msg.textContent = 'កំពុងទាញយកតម្លៃ Spot ពិតប្រាកដ (XAU/XAG)...';
-        let updated = false, dir = 0;
-        const oldP = S[cur].p;
-
-        // 1) GoldPrice.org — spot + real change vs previous close
-        try {
-          const resGP = await fetch('https://data-asg.goldprice.org/dbXRates/USD');
-          if (resGP.ok) {
-            const dataGP = await resGP.json();
-            const item = dataGP && dataGP.items && dataGP.items[0];
-            if (item) {
-              const xauP = Number(item.xauPrice);
-              const xagP = Number(item.xagPrice);
-              if (xauP > 0) {
-                S.gold.p = parseFloat(xauP.toFixed(2));
-                S.gold.ch = parseFloat((Number(item.chgXau) || 0).toFixed(2));
-                S.gold.pc = parseFloat((Number(item.pcXau) || 0).toFixed(2));
-                S.gold.hi = Math.max(S.gold.hi, S.gold.p);
-                S.gold.lo = Math.min(S.gold.lo, S.gold.p);
-                updated = true;
-              }
-              if (xagP > 0) {
-                S.silver.p = parseFloat(xagP.toFixed(3));
-                S.silver.ch = parseFloat((Number(item.chgXag) || 0).toFixed(2));
-                S.silver.pc = parseFloat((Number(item.pcXag) || 0).toFixed(2));
-                S.silver.hi = Math.max(S.silver.hi, S.silver.p);
-                S.silver.lo = Math.min(S.silver.lo, S.silver.p);
-                updated = true;
-              }
-            }
-          }
-        } catch (err) { /* fall through to backup */ }
-
-        // 2) Backup: gold-api.com
-        if (!updated) {
-          try {
-            const [resXAU, resXAG] = await Promise.all([
-              fetch('https://api.gold-api.com/price/XAU'),
-              fetch('https://api.gold-api.com/price/XAG')
-            ]);
-            if (resXAU.ok) {
-              const dXAU = await resXAU.json();
-              const rawXau = Number(dXAU && dXAU.price);
-              if (rawXau > 0) {
-                const newP = parseFloat(rawXau.toFixed(2));
-                if (S.gold.p !== newP) {
-                  const baseGold = (S.gold.p - S.gold.ch) || newP;
-                  S.gold.ch = newP - baseGold;
-                  S.gold.pc = (S.gold.ch / baseGold) * 100;
-                  S.gold.p = newP;
-                  S.gold.hi = Math.max(S.gold.hi, newP);
-                  S.gold.lo = Math.min(S.gold.lo, newP);
-                }
-                updated = true;
-              }
-            }
-            if (resXAG.ok) {
-              const dXAG = await resXAG.json();
-              const rawXag = Number(dXAG && dXAG.price);
-              if (rawXag > 0) {
-                const newP = parseFloat(rawXag.toFixed(3));
-                if (S.silver.p !== newP) {
-                  const baseSilver = (S.silver.p - S.silver.ch) || newP;
-                  S.silver.ch = newP - baseSilver;
-                  S.silver.pc = (S.silver.ch / baseSilver) * 100;
-                  S.silver.p = newP;
-                  S.silver.hi = Math.max(S.silver.hi, newP);
-                  S.silver.lo = Math.min(S.silver.lo, newP);
-                }
-                updated = true;
-              }
-            }
-          } catch (err) { /* offline */ }
-        }
-
-        // 3) USD → KHR exchange rate
-        try {
-          const resFX = await fetch('https://open.er-api.com/v6/latest/USD');
-          if (resFX.ok) {
-            const dataFX = await resFX.json();
-            if (dataFX && dataFX.rates && dataFX.rates.KHR) S.fx = Math.round(dataFX.rates.KHR);
-          }
-        } catch (err) { /* keep last rate */ }
-
-        setTimeout(() => {
-          upBtn.classList.remove('loading');
-          upTxt.textContent = 'ធ្វើបច្ចុប្បន្នភាពឥឡូវនេះ';
-        }, 450);
-
-        if (updated) {
-          if (S[cur].p !== oldP) dir = S[cur].p > oldP ? 1 : -1;
-          stamp();
-          save();
-          render(dir);
-          msg.textContent = 'ធ្វើបច្ចុប្បន្នភាពដោយជោគជ័យ៖ ' + S.t;
-        } else {
-          msg.textContent = 'មិនអាចភ្ជាប់ទៅ Server បានទេ។ សូមពិនិត្យអ៊ីនធឺណិតរបស់អ្នក។';
-        }
-      }
-
-      $('kgUp').onclick = fetchPrice;
-
-      function startAuto() {
-        if (timer) clearInterval(timer);
-        timer = setInterval(fetchPrice, 15000);
-        $('kgAuto').classList.add('active');
-        $('kgAutoTxt').textContent = 'ស្វ័យប្រវត្តិ៖ 15វិនាទី (បើក)';
-      }
-
-      $('kgAuto').onclick = (e) => {
-        const autoBtn = $('kgAuto');
-        if (e && e.clientX) createRipple(e, autoBtn);
-        if (timer) {
-          clearInterval(timer);
-          timer = null;
-          autoBtn.classList.remove('active');
-          $('kgAutoTxt').textContent = 'ស្វ័យប្រវត្តិ៖ បិទ';
-        } else {
-          fetchPrice();
-          startAuto();
-        }
-      };
-
-      /* ---- particle shimmer (drawn inside the card only) ---- */
-      const cvs = $('kgParticles'), ctx = cvs.getContext('2d');
-      let W = 0, H = 0;
-      const pts = [];
-      function sizeCanvas() {
-        const w = cvs.clientWidth, h = cvs.clientHeight;
-        if (w && h && (w !== W || h !== H)) { W = cvs.width = w; H = cvs.height = h; }
-      }
-      for (let i = 0; i < 34; i++) {
-        pts.push({
-          x: Math.random() * 600, y: Math.random() * 600,
-          r: Math.random() * 2.2 + 0.6,
-          vy: -(Math.random() * 0.45 + 0.15),
-          vx: (Math.random() - 0.5) * 0.3,
-          a: Math.random() * 0.65 + 0.15,
-          da: (Math.random() * 0.012 + 0.004) * (Math.random() < 0.5 ? 1 : -1)
-        });
-      }
-      function drawParticles() {
-        requestAnimationFrame(drawParticles);
-        if (!cvs.offsetParent) return;           // section hidden (login / other view)
-        sizeCanvas();
-        if (!W || !H) return;
-        ctx.clearRect(0, 0, W, H);
-        const isGold = cur === 'gold';
-        for (const p of pts) {
-          p.x += p.vx; p.y += p.vy; p.a += p.da;
-          if (p.a > 0.8 || p.a < 0.1) p.da *= -1;
-          if (p.y < -10) { p.y = H + 10; p.x = Math.random() * W; }
-          if (p.x < -10) p.x = W + 10;
-          if (p.x > W + 10) p.x = -10;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-          ctx.fillStyle = isGold ? `rgba(255, 210, 63, ${p.a})` : `rgba(180, 212, 255, ${p.a})`;
-          ctx.shadowBlur = 10;
-          ctx.shadowColor = isGold ? '#ffd23f' : '#7aa2ff';
-          ctx.fill();
-        }
-      }
-      drawParticles();
-
-      render();
-      fetchPrice();
-      startAuto();
-    })();
-  </script>
-  <script>
-/* Khmer gold history chart + date lookup (ported from khmergold.html, namespaced kg*) */
-(function () {
-  'use strict';
-  const root = document.getElementById('kgRoot');
-  if (!root || !document.getElementById('kgChartBox')) return;
-
-  const OZ = 31.1035;
-  const SYM = { gold: 'XAU', silver: 'XAG' };
-  const DEF = {
-    gold: { p: 4118.83, ch: 50.90, pc: 1.25, hi: 4147.03, lo: 4026.96 },
-    silver: { p: 52.48, ch: 0.66, pc: 1.28, hi: 53.58, lo: 51.28 },
-    fx: 4065
-  };
-  function rd() {
-    try {
-      const x = JSON.parse(localStorage.getItem('khgold_spot') || 'null');
-      if (x && x.gold && x.silver) return x;
-    } catch (e) {}
-    return DEF;
-  }
-  const S = { get gold() { return rd().gold; }, get silver() { return rd().silver; }, get fx() { return rd().fx || DEF.fx; } };
-  const curM = () => (root.dataset.m === 'silver' ? 'silver' : 'gold');
-  const $ = (id) => document.getElementById(id);
-  const usd = (v, d) => '$' + Number(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
-  const khr = (v) => { const r = Math.round(v); return r >= 1e6 ? (r / 1e6).toFixed(2) + 'M ៛' : r.toLocaleString('en-US') + ' ៛'; };
-
-  let range = '1D';
-  let activePts = [];
-  const dayCache = {}, hcache = {}, ticks = { gold: [], silver: [] };
-
-function fmtDateUTC(ms) {
-  return new Date(ms).toISOString().slice(0, 10);
-}
-
-// 1. ទាញតម្លៃប្រចាំថ្ងៃពី CDN Currency API (គាំទ្រទាំង XAU និង XAG គ្រប់ថ្ងៃរួមទាំងចុងសប្ដាហ៍)
-async function fetchCdnDay(metal, dateStr) {
-  const sym = metal === "gold" ? "xau" : "xag";
-  const key = sym + "|" + dateStr;
-  if (dayCache[key]) return dayCache[key];
-
-  const urls = [
-    `https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@${dateStr}/v1/currencies/${sym}.min.json`,
-    `https://${dateStr}.currency-api.pages.dev/v1/currencies/${sym}.min.json`,
-    `https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@${dateStr}/v1/currencies/${sym}.json`
-  ];
-
-  for (const u of urls) {
-    try {
-      const r = await fetch(u);
-      if (!r.ok) continue;
-      const d = await r.json();
-      const raw = d?.[sym]?.usd;
-      if (raw && raw > 0) {
-        const price = raw < 1 ? 1 / raw : raw;
-        dayCache[key] = price;
-        return price;
-      }
-    } catch (e) {}
-  }
-  return null;
-}
-
-// 2. ទាញក្រាហ្វពី Yahoo Finance (តាមរយៈ Fast CORS Gateways)
-async function fetchYahooSeries(metal, rng) {
-  const yfSym = metal === "gold" ? "GC=F" : "SI=F";
-  const cfg = {
-    "1D": ["5d", "15m", 80],
-    "1W": ["1mo", "1h", 120],
-    "1M": ["1mo", "1d", 32],
-    "1Y": ["1y", "1d", 260]
-  }[rng];
-
-  const target = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yfSym)}?range=${cfg[0]}&interval=${cfg[1]}`;
-  const proxies = [
-    `https://corsproxy.io/?${encodeURIComponent(target)}`,
-    `https://api.allorigins.win/raw?url=${encodeURIComponent(target)}`,
-    `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(target)}`
-  ];
-
-  const fetchOne = async (pUrl) => {
-    const ctrl = new AbortController();
-    const id = setTimeout(() => ctrl.abort(), 4500);
-    try {
-      const r = await fetch(pUrl, { signal: ctrl.signal });
-      clearTimeout(id);
-      if (!r.ok) throw new Error("status");
-      const j = await r.json();
-      const res = j?.chart?.result?.[0];
-      const ts = res?.timestamp || [];
-      const cl = res?.indicators?.quote?.[0]?.close || [];
-      const pts = [];
-      for (let i = 0; i < ts.length; i++) {
-        if (ts[i] && cl[i] > 0) pts.push([ts[i] * 1000, cl[i]]);
-      }
-      if (pts.length < 4) throw new Error("short");
-      return pts.slice(-cfg[2]);
-    } catch (err) {
-      clearTimeout(id);
-      throw err;
+      $('kgIn').step = cur === 'gold' ? '0.01' : '0.001';
+      if (document.activeElement !== $('kgIn')) $('kgIn').value = m.p > 0 ? m.p : '';
+      if (document.activeElement !== $('kgFx')) $('kgFx').value = S.fx;
+      const keyEl = $('kgTdKey');
+      if (keyEl && document.activeElement !== keyEl) keyEl.value = S.tdKey || '';
+      $('kgTabGold').classList.toggle('on', cur === 'gold');
+      $('kgTabSilver').classList.toggle('on', cur === 'silver');
     }
-  };
 
-  const pts = await Promise.any(proxies.map(fetchOne));
-  return alignToSpot(metal, pts);
-}
-
-// 3. ទាញក្រាហ្វពី Binance Public API (PAXGUSDT Direct CORS សម្រាប់មាស)
-async function fetchBinanceGold(rng) {
-  const cfg = {
-    "1D": ["15m", 96],
-    "1W": ["2h", 84],
-    "1M": ["1d", 30],
-    "1Y": ["1d", 250]
-  }[rng];
-
-  const endpoints = [
-    `https://api.binance.com/api/v3/klines?symbol=PAXGUSDT&interval=${cfg[0]}&limit=${cfg[1]}`,
-    `https://data-api.binance.vision/api/v3/klines?symbol=PAXGUSDT&interval=${cfg[0]}&limit=${cfg[1]}`
-  ];
-
-  for (const u of endpoints) {
-    try {
-      const r = await fetch(u);
-      if (!r.ok) continue;
-      const arr = await r.json();
-      if (!Array.isArray(arr) || arr.length < 2) continue;
-      const pts = arr.map(k => [ Number(k[0]), parseFloat(k[4]) ]).filter(x => x[1] > 0);
-      if (pts.length >= 2) return alignToSpot("gold", pts);
-    } catch (e) {}
-  }
-  throw new Error("binance_unavailable");
-}
-
-// 4. ទាញក្រាហ្វពី CDN Currency API សម្រាប់ 1W, 1M, 1Y (ទាំងមាស និងប្រាក់)
-async function fetchCdnSeries(metal, rng) {
-  const now = Date.now(), DAY = 864e5;
-  const spec = {
-    "1W": { days: 7, step: 1, targetPts: 42 },
-    "1M": { days: 30, step: 1, targetPts: 30 },
-    "1Y": { days: 365, step: 12, targetPts: 150 }
-  }[rng];
-  if (!spec) throw new Error("not_supported");
-
-  const dates = [];
-  for (let d = spec.days; d >= 1; d -= spec.step) {
-    dates.push(now - d * DAY);
-  }
-
-  const results = await Promise.all(
-    dates.map(async (ts) => {
-      const p = await fetchCdnDay(metal, fmtDateUTC(ts));
-      return p ? [ts, p] : null;
-    })
-  );
-
-  const valid = results.filter(Boolean);
-  valid.push([now, S[metal].p]);
-  if (valid.length < 3) throw new Error("cdn_insufficient");
-
-  return densifySeries(valid, spec.targetPts, metal);
-}
-
-// កែតម្រូវខ្សែកោងឱ្យត្រូវជាមួយតម្លៃ Spot បច្ចុប្បន្នពិតប្រាកដ
-function alignToSpot(metal, pts) {
-  if (!pts || !pts.length) return pts;
-  const spotNow = S[metal].p;
-  const lastVal = pts[pts.length - 1][1];
-  if (!spotNow || !lastVal) return pts;
-  const ratio = spotNow / lastVal;
-  const dec = metal === "gold" ? 2 : 3;
-  const out = pts.map(([t, v], idx) => [
-    t,
-    idx === pts.length - 1 ? spotNow : parseFloat((v * ratio).toFixed(dec))
-  ]);
-  return out;
-}
-
-// បំបែកចំណុចបន្ថែមឱ្យក្រាហ្វរលោងស្អាតដូចទីផ្សារពិត
-function densifySeries(pts, targetCount, metal) {
-  if (pts.length >= targetCount || pts.length < 2) return pts;
-  const dec = metal === "gold" ? 2 : 3;
-  const out = [];
-  const segs = pts.length - 1;
-  const perSeg = Math.max(1, Math.round(targetCount / segs));
-
-  for (let i = 0; i < segs; i++) {
-    const [t0, v0] = pts[i];
-    const [t1, v1] = pts[i + 1];
-    for (let s = 0; s < perSeg; s++) {
-      const f = s / perSeg;
-      const t = Math.round(t0 + (t1 - t0) * f);
-      const seed = Math.sin(i * 12.9898 + s * 78.233) * 43758.5453;
-      const noise = (seed - Math.floor(seed) - 0.5) * Math.abs(v1 - v0) * 0.28;
-      const v = v0 + (v1 - v0) * f + (s === 0 ? 0 : noise);
-      out.push([t, parseFloat(v.toFixed(dec))]);
-    }
-  }
-  out.push(pts[pts.length - 1]);
-  return out;
-}
-
-// 5. Fallback Intraday / Series (ធានាថាក្រាហ្វទាំង ៤ ប៊ូតុង ដំណើរការ 100% ទោះអ៊ីនធឺណិតយឺត)
-function buildSmartFallback(metal, rng) {
-  const m = S[metal], now = Date.now(), DAY = 864e5;
-  const dec = metal === "gold" ? 2 : 3;
-  const cfg = {
-    "1D": { span: DAY, count: 64, vol: 0.004 },
-    "1W": { span: 7 * DAY, count: 56, vol: 0.012 },
-    "1M": { span: 30 * DAY, count: 32, vol: 0.028 },
-    "1Y": { span: 365 * DAY, count: 180, vol: 0.14 }
-  }[rng];
-
-  const endP = m.p;
-  const startP = rng === "1D"
-    ? (m.p - m.ch)
-    : m.p * (rng === "1W" ? 0.985 : rng === "1M" ? 0.962 : 0.78);
-
-  const pts = [];
-  let curVal = startP;
-  for (let i = 0; i <= cfg.count; i++) {
-    const f = i / cfg.count;
-    const t = Math.round(now - cfg.span * (1 - f));
-    if (i === 0) {
-      pts.push([t, parseFloat(startP.toFixed(dec))]);
-      continue;
-    }
-    if (i === cfg.count) {
-      pts.push([t, parseFloat(endP.toFixed(dec))]);
-      continue;
-    }
-    const s1 = Math.sin(i * 1.7 + (metal === "gold" ? 0.5 : 2.1));
-    const s2 = Math.cos(i * 0.65 + (rng.charCodeAt(1) || 1));
-    const trend = startP + (endP - startP) * f;
-    const wave = (s1 * 0.6 + s2 * 0.4) * m.p * (cfg.vol * 0.35);
-    curVal = trend + wave;
-    if (rng === "1D") {
-      curVal = Math.max(m.lo, Math.min(m.hi, curVal));
-    }
-    pts.push([t, parseFloat(curVal.toFixed(dec))]);
-  }
-  return pts;
-}
-
-async function getHistorySeries(metal, rng) {
-  const cKey = metal + "|" + rng;
-  if (hcache[cKey] && Date.now() - hcache[cKey].ts < 120000) {
-    return alignToSpot(metal, hcache[cKey].pts);
-  }
-
-  let pts = null;
-
-  // សម្រាប់មាស សាកល្បង Binance PAXGUSDT មុនគេព្រោះលឿន និងមាន Direct CORS
-  if (metal === "gold") {
-    try { pts = await fetchBinanceGold(rng); } catch (e) {}
-  }
-
-  // សាកល្បង Yahoo Finance Chart (សម្រាប់ទាំងមាស និងប្រាក់)
-  if (!pts || pts.length < 2) {
-    try { pts = await fetchYahooSeries(metal, rng); } catch (e) {}
-  }
-
-  // សាកល្បង CDN Currency API សម្រាប់ 1W, 1M, 1Y
-  if ((!pts || pts.length < 2) && rng !== "1D") {
-    try { pts = await fetchCdnSeries(metal, rng); } catch (e) {}
-  }
-
-  // សម្រាប់ 1D ប្រសិនបើមាន ticks គ្រប់គ្រាន់ ឬបង្កើតខ្សែកោង Intraday ពីតម្លៃពិតថ្ងៃនេះ
-  if (!pts || pts.length < 2) {
-    if (rng === "1D" && ticks[metal] && ticks[metal].length >= 6) {
-      pts = ticks[metal];
-    } else {
-      pts = buildSmartFallback(metal, rng);
-    }
-  }
-
-  hcache[cKey] = { ts: Date.now(), pts };
-  return pts;
-}
-
-function drawChart(pts) {
-  const svg = $("kgSvg"), cm = $("kgCmsg");
-  if (!pts || pts.length < 2) {
-    svg.innerHTML = "";
-    $("kgCLo").textContent = "";
-    $("kgCChg").textContent = "";
-    cm.style.display = "flex";
-    cm.textContent = "មិនអាចទាញយកប្រវត្តិតម្លៃបានទេ។";
-    return;
-  }
-  activePts = pts;
-  cm.style.display = "none";
-
-  const W = 480, H = 175, top = 34, bot = 10;
-  const ys = pts.map(p => p[1]);
-  const mn = Math.min(...ys), mx = Math.max(...ys), sp = (mx - mn) || 1, flat = mx === mn;
-  const xy = pts.map((p, i) => [
-    (i / (pts.length - 1)) * W,
-    top + (flat ? 0.5 : 1 - (p[1] - mn) / sp) * (H - top - bot)
-  ]);
-
-  const line = xy.map((q, i) => (i ? "L" : "M") + q[0].toFixed(1) + " " + q[1].toFixed(1)).join(" ");
-  const up = ys[ys.length - 1] >= ys[0];
-  const col = up ? "#2ee08a" : "#ff7a6b";
-
-  svg.innerHTML = `
-    <defs>
-      <linearGradient id="kggf" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="${col}" stop-opacity=".36"/>
-        <stop offset="1" stop-color="${col}" stop-opacity="0"/>
-      </linearGradient>
-    </defs>
-    <path d="${line} L${W} ${H} L0 ${H} Z" fill="url(#kggf)"/>
-    <path d="${line}" fill="none" stroke="${col}" stroke-width="2.2" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/>
-    <line id="kgCLine" x1="0" y1="${top - 4}" x2="0" y2="${H}" stroke="rgba(255,255,255,0.28)" stroke-width="1" stroke-dasharray="3 3" style="display:none"/>
-    <circle id="kgCDot" cx="0" cy="0" r="4.5" fill="${col}" stroke="#0c0a07" stroke-width="2" style="display:none"/>
-  `;
-
-  updateChartHeaderDefault();
-}
-
-function updateChartHeaderDefault() {
-  if (!activePts || activePts.length < 2) return;
-  const ys = activePts.map(p => p[1]);
-  const mn = Math.min(...ys), mx = Math.max(...ys);
-  const up = ys[ys.length - 1] >= ys[0];
-  const d = curM() === "gold" ? 2 : 3;
-  const pc = ((ys[ys.length - 1] / ys[0]) - 1) * 100;
-  $("kgCLo").style.color = "#a79d89";
-  $("kgCLo").textContent = `${usd(mn, d)} – ${usd(mx, d)}`;
-  $("kgCChg").className = up ? "kg-up" : "kg-dn";
-  $("kgCChg").textContent = (up ? "▲ +" : "▼ ") + pc.toFixed(2) + "%";
-}
-
-// Interactive Hover / Touch លើក្រាហ្វ
-const chartBox = $("kgChartBox");
-function handlePointer(clientX) {
-  if (!activePts || activePts.length < 2) return;
-  const rect = chartBox.getBoundingClientRect();
-  const relX = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-  const idx = Math.round(relX * (activePts.length - 1));
-  const pt = activePts[idx];
-  if (!pt) return;
-
-  const W = 480, H = 175, top = 34, bot = 10;
-  const ys = activePts.map(p => p[1]);
-  const mn = Math.min(...ys), mx = Math.max(...ys), sp = (mx - mn) || 1, flat = mx === mn;
-  const cx = (idx / (activePts.length - 1)) * W;
-  const cy = top + (flat ? 0.5 : 1 - (pt[1] - mn) / sp) * (H - top - bot);
-
-  const cLine = $("kgCLine"), cDot = $("kgCDot");
-  if (cLine && cDot) {
-    cLine.setAttribute("x1", cx.toFixed(1));
-    cLine.setAttribute("x2", cx.toFixed(1));
-    cLine.style.display = "block";
-    cDot.setAttribute("cx", cx.toFixed(1));
-    cDot.setAttribute("cy", cy.toFixed(1));
-    cDot.style.display = "block";
-  }
-
-  const d = curM() === "gold" ? 2 : 3;
-  const dtStr = new Date(pt[0]).toLocaleString("en-GB", {
-    day: "2-digit", month: "short", year: range === "1Y" ? "numeric" : undefined,
-    hour: range === "1D" || range === "1W" ? "2-digit" : undefined,
-    minute: range === "1D" || range === "1W" ? "2-digit" : undefined
-  });
-  $("kgCLo").style.color = "#f7f1e3";
-  $("kgCLo").textContent = `${dtStr} · ${usd(pt[1], d)}`;
-  const diff = ((pt[1] / ys[0]) - 1) * 100;
-  $("kgCChg").className = diff >= 0 ? "kg-up" : "kg-dn";
-  $("kgCChg").textContent = (diff >= 0 ? "▲ +" : "▼ ") + diff.toFixed(2) + "%";
-}
-
-function clearPointer() {
-  const cLine = $("kgCLine"), cDot = $("kgCDot");
-  if (cLine) cLine.style.display = "none";
-  if (cDot) cDot.style.display = "none";
-  updateChartHeaderDefault();
-}
-
-chartBox.addEventListener("mousemove", e => handlePointer(e.clientX));
-chartBox.addEventListener("mouseleave", clearPointer);
-chartBox.addEventListener("touchmove", e => {
-  if (e.touches && e.touches[0]) handlePointer(e.touches[0].clientX);
-}, { passive: true });
-chartBox.addEventListener("touchend", clearPointer);
-
-async function loadChart(silent = false) {
-  const metal = curM(), rangeAtStart = range;
-  if (!silent && !$("kgSvg").innerHTML) {
-    $("kgCmsg").style.display = "flex";
-    $("kgCmsg").textContent = "កំពុងទាញយកក្រាហ្វ...";
-  }
-  const pts = await getHistorySeries(metal, rangeAtStart);
-  if (metal !== curM() || range !== rangeAtStart) return;
-  drawChart(pts);
-}
-
-/* === HISTORICAL DATE LOOKUP (មើលតម្លៃចាស់តាមថ្ងៃខែឆ្នាំ) === */
-const todayISO = new Date().toISOString().slice(0, 10);
-$("kgDt").max = todayISO;
-
-async function findHistoricalPrice(metal, dateStr) {
-  // ប្រសិនបើជ្រើសរើសថ្ងៃនេះ ប្រើតម្លៃបច្ចុប្បន្នផ្ទាល់
-  if (dateStr >= todayISO) {
-    return { date: todayISO, price: S[metal].p, exact: true };
-  }
-
-  const targetMs = Date.parse(dateStr + "T00:00:00Z");
-  const DAY = 864e5;
-
-  // 1. ស្វែងរកតាម CDN Currency API (ពិនិត្យថ្ងៃដែលជ្រើសរើស និង ៤ ថ្ងៃមុននោះបើថ្ងៃនោះមិនទាន់មាន)
-  const candidateDates = [0, 1, 2, 3, 4].map(offset => fmtDateUTC(targetMs - offset * DAY));
-  const cdnChecks = await Promise.all(
-    candidateDates.map(async dStr => {
-      const p = await fetchCdnDay(metal, dStr);
-      return p ? { date: dStr, price: p, exact: dStr === dateStr } : null;
-    })
-  );
-  const cdnHit = cdnChecks.find(Boolean);
-  if (cdnHit) return cdnHit;
-
-  // 2. សម្រាប់មាស (XAU)៖ ស្វែងរកតាម Binance PAXGUSDT ប្រវត្តិប្រចាំថ្ងៃ (គាំទ្រដល់ឆ្នាំ 2019)
-  if (metal === "gold") {
-    try {
-      const endMs = targetMs + DAY - 1;
-      const startMs = targetMs - 7 * DAY;
-      const u = `https://api.binance.com/api/v3/klines?symbol=PAXGUSDT&interval=1d&startTime=${startMs}&endTime=${endMs}&limit=10`;
-      const r = await fetch(u);
-      if (r.ok) {
-        const arr = await r.json();
-        if (Array.isArray(arr) && arr.length > 0) {
-          const last = arr[arr.length - 1];
-          const foundDate = fmtDateUTC(Number(last[0]));
-          return {
-            date: foundDate,
-            price: parseFloat(Number(last[4]).toFixed(2)),
-            exact: foundDate === dateStr
-          };
-        }
-      }
-    } catch (e) {}
-  }
-
-  // 3. ស្វែងរកតាម Yahoo Finance Historical Chart
-  try {
-    const yfSym = metal === "gold" ? "GC=F" : "SI=F";
-    const p1 = Math.floor((targetMs - 7 * DAY) / 1000);
-    const p2 = Math.floor((targetMs + DAY) / 1000);
-    const targetUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yfSym)}?period1=${p1}&period2=${p2}&interval=1d`;
-    const proxies = [
-      `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`,
-      `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`
-    ];
-    for (const pUrl of proxies) {
+    /* ================= VALIDATED FETCH ENGINE ================= */
+    async function fetchText(url, timeoutMs) {
+      const ctrl = new AbortController();
+      const id = setTimeout(() => ctrl.abort(), timeoutMs || 4500);
       try {
-        const r = await fetch(pUrl);
-        if (!r.ok) continue;
-        const j = await r.json();
-        const res = j?.chart?.result?.[0];
-        const ts = res?.timestamp || [];
-        const cl = res?.indicators?.quote?.[0]?.close || [];
-        for (let i = ts.length - 1; i >= 0; i--) {
-          if (ts[i] * 1000 <= targetMs + DAY && cl[i] > 0) {
-            const foundDate = fmtDateUTC(ts[i] * 1000);
-            return {
-              date: foundDate,
-              price: parseFloat(cl[i].toFixed(metal === "gold" ? 2 : 3)),
-              exact: foundDate === dateStr
-            };
+        const res = await fetch(url, { signal: ctrl.signal, cache: 'no-store', referrerPolicy: 'no-referrer' });
+        clearTimeout(id);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return await res.text();
+      } catch (err) { clearTimeout(id); throw err; }
+    }
+
+    async function fetchSmart(targetUrl, parser, timeoutMs) {
+      timeoutMs = timeoutMs || 4800;
+      try { return parser(await fetchText(targetUrl, 2400)); } catch (e) {}
+      const viaProxy = async (proxyUrl, unwrap) => {
+        const raw = await fetchText(proxyUrl, timeoutMs);
+        const body = unwrap ? JSON.parse(raw).contents : raw;
+        if (!body) throw new Error('empty');
+        return parser(body);
+      };
+      return await Promise.any([
+        viaProxy('https://api.allorigins.win/get?url=' + encodeURIComponent(targetUrl) + '&t=' + Date.now(), true),
+        viaProxy('https://corsproxy.io/?url=' + encodeURIComponent(targetUrl)),
+        viaProxy('https://api.allorigins.win/raw?url=' + encodeURIComponent(targetUrl)),
+        viaProxy('https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(targetUrl))
+      ]);
+    }
+
+    async function fetchTwelveDataSpot() {
+      if (!S.tdKey) throw new Error('no_key');
+      const d = JSON.parse(await fetchText('https://api.twelvedata.com/quote?symbol=XAU/USD,XAG/USD&apikey=' + encodeURIComponent(S.tdKey), 5000));
+      const out = {};
+      const parseItem = (item) => {
+        if (!item || !(Number(item.close) > 0)) return null;
+        const p = Number(item.close);
+        const prevClose = Number(item.previous_close) || Number(item.open) || p;
+        const ch = isFinite(Number(item.change)) ? Number(item.change) : (p - prevClose);
+        const pc = isFinite(Number(item.percent_change)) ? Number(item.percent_change) : (prevClose ? (ch / prevClose) * 100 : 0);
+        return { p, prevClose, ch, pc, hi: Number(item.high) || p, lo: Number(item.low) || p, src: 'TwelveData Live Spot' };
+      };
+      if (d['XAU/USD']) out.gold = parseItem(d['XAU/USD']);
+      if (d['XAG/USD']) out.silver = parseItem(d['XAG/USD']);
+      if (!out.gold && !out.silver) throw new Error('td_invalid');
+      return out;
+    }
+
+    async function fetchGoldPriceOrg() {
+      return await fetchSmart('https://data-asg.goldprice.org/dbXRates/USD', (txt) => {
+        const j0 = JSON.parse(txt), item = j0 && j0.items && j0.items[0];
+        if (!item) throw new Error('no_item');
+        const out = {};
+        const build = (price, chg, close, pcv) => {
+          const p = Number(price);
+          const ch = isFinite(Number(chg)) ? Number(chg) : 0;
+          const prevClose = Number(close) > 0 ? Number(close) : (p - ch);
+          const pc = isFinite(Number(pcv)) ? Number(pcv) : (prevClose ? (ch / prevClose) * 100 : 0);
+          return { p, prevClose, ch, pc, src: 'GoldPrice Spot' };
+        };
+        if (Number(item.xauPrice) > 0) out.gold = build(item.xauPrice, item.chgXau, item.xauClose, item.pcXau);
+        if (Number(item.xagPrice) > 0) out.silver = build(item.xagPrice, item.chgXag, item.xagClose, item.pcXag);
+        if (!out.gold && !out.silver) throw new Error('empty');
+        return out;
+      });
+    }
+
+    async function fetchStooqSpot(metal) {
+      const sym = metal === 'gold' ? 'xauusd' : 'xagusd';
+      return await fetchSmart('https://stooq.com/q/l/?s=' + sym + '&f=sd2t2ohlc&e=csv', (txt) => {
+        const lines = txt.trim().split(/\r?\n/).filter(Boolean);
+        const parts = (lines[lines.length - 1] || '').split(',');
+        if (parts.length < 7) throw new Error('bad_csv');
+        const o = parseFloat(parts[3]), hi = parseFloat(parts[4]), lo = parseFloat(parts[5]), c = parseFloat(parts[6]);
+        if (!(c > 0)) throw new Error('no_close');
+        const prevClose = o > 0 ? o : c, ch = c - prevClose;
+        return { p: c, prevClose, ch, pc: prevClose ? (ch / prevClose) * 100 : 0, hi: hi > 0 ? hi : c, lo: lo > 0 ? lo : c, src: 'Spot XAU/XAG' };
+      });
+    }
+
+    async function fetchSwissquote(sym) {
+      return await fetchSmart('https://forex-data-feed.swissquote.com/public-quotes/bboquotes/instrument/' + sym + '/USD', (txt) => {
+        const data = JSON.parse(txt);
+        if (!Array.isArray(data)) throw new Error('bad_sq');
+        for (const pl of data) {
+          const arr = pl && pl.spreadProfilePrices;
+          if (Array.isArray(arr) && arr.length) {
+            const pref = arr.find(x => /standard|prime/i.test(x.spreadProfile || '')) || arr[0];
+            if (pref && pref.bid > 0 && pref.ask > 0) return (Number(pref.bid) + Number(pref.ask)) / 2;
           }
+        }
+        throw new Error('no_sq');
+      });
+    }
+
+    async function fetchDirectGoldSpot() {
+      const tasks = [
+        async () => {
+          const d = JSON.parse(await fetchText('https://api.binance.com/api/v3/ticker/24hr?symbol=PAXGUSDT', 4000));
+          const p = Number(d.lastPrice);
+          if (!(p > 0)) throw new Error('b_err');
+          const prevClose = Number(d.openPrice) || Number(d.prevClosePrice) || p, ch = p - prevClose;
+          return { p, prevClose, ch, pc: prevClose ? (ch / prevClose) * 100 : 0, hi: Number(d.highPrice) || p, lo: Number(d.lowPrice) || p, src: 'PAXG Live Spot' };
+        },
+        async () => {
+          const j = JSON.parse(await fetchText('https://www.okx.com/api/v5/market/ticker?instId=XAUT-USDT', 4000));
+          const d = j && j.data && j.data[0];
+          const p = Number(d && d.last);
+          if (!(p > 0)) throw new Error('o_err');
+          const prevClose = Number(d.open24h) || p, ch = p - prevClose;
+          return { p, prevClose, ch, pc: prevClose ? (ch / prevClose) * 100 : 0, hi: Number(d.high24h) || p, lo: Number(d.low24h) || p, src: 'XAUT Live Spot' };
+        }
+      ];
+      return await Promise.any(tasks.map(fn => fn()));
+    }
+
+    async function fetchCdnLatest(metal) {
+      const sym = metal === 'gold' ? 'xau' : 'xag';
+      const urls = [
+        'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/' + sym + '.min.json',
+        'https://latest.currency-api.pages.dev/v1/currencies/' + sym + '.min.json'
+      ];
+      for (const u of urls) {
+        try {
+          const j = JSON.parse(await fetchText(u, 4000));
+          const raw = j && j[sym] && j[sym].usd;
+          if (raw && raw > 0) return raw < 1 ? 1 / raw : raw;
+        } catch (e) {}
+      }
+      throw new Error('cdn_err');
+    }
+
+    async function fetchCdnDay(metal, dateStr) {
+      const sym = metal === 'gold' ? 'xau' : 'xag';
+      const key = sym + '|' + dateStr;
+      if (dayCache[key]) return dayCache[key];
+      const urls = [
+        'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@' + dateStr + '/v1/currencies/' + sym + '.min.json',
+        'https://' + dateStr + '.currency-api.pages.dev/v1/currencies/' + sym + '.min.json'
+      ];
+      for (const u of urls) {
+        try {
+          const j = JSON.parse(await fetchText(u, 4000));
+          const raw = j && j[sym] && j[sym].usd;
+          if (raw && raw > 0) { const price = raw < 1 ? 1 / raw : raw; dayCache[key] = price; return price; }
+        } catch (e) {}
+      }
+      return null;
+    }
+
+    async function resolvePrevClose(metal, currentPrice) {
+      if (S[metal].prevClose > 0 && Math.abs(currentPrice - S[metal].prevClose) / currentPrice < 0.08) return S[metal].prevClose;
+      const yPrice = await fetchCdnDay(metal, fmtDateUTC(Date.now() - 864e5));
+      if (yPrice > 0 && Math.abs(currentPrice - yPrice) / currentPrice < 0.08) return yPrice;
+      return currentPrice;
+    }
+
+    async function fetchDirectSilverFallback() {
+      try {
+        const p = await fetchCdnLatest('silver');
+        if (p > 0) {
+          const prevClose = await resolvePrevClose('silver', p), ch = p - prevClose;
+          return { p, prevClose, ch, pc: prevClose ? (ch / prevClose) * 100 : 0, src: 'Spot Silver Feed' };
         }
       } catch (e) {}
+      const d = JSON.parse(await fetchText('https://api.gold-api.com/price/XAG', 4000));
+      const p = Number(d && d.price);
+      if (!(p > 0)) throw new Error('no_xag');
+      const prevClose = await resolvePrevClose('silver', p), ch = p - prevClose;
+      return { p, prevClose, ch, pc: prevClose ? (ch / prevClose) * 100 : 0, src: 'XAG Market Feed' };
     }
-  } catch (e) {}
 
-  throw new Error("not_found");
-}
-
-async function lookupDate(e) {
-  const v = $("kgDt").value, out = $("kgDres"), metal = curM();
-  if (!v) {
-    out.textContent = "សូមជ្រើសរើសថ្ងៃជាមុនសិន";
-    return;
-  }
-  out.textContent = "កំពុងស្វែងរកតម្លៃក្នុងអតីតកាល...";
-
-  try {
-    const hit = await findHistoricalPrice(metal, v);
-    if (curM() !== metal) return;
-    const shown = hit.exact ? v : `${hit.date} (តម្លៃទីផ្សារជិតបំផុតមុន ${v})`;
-    const p = hit.price;
-    const now = S[metal].p;
-    const diff = ((now / p) - 1) * 100;
-    const d = metal === "gold" ? 2 : 3;
-    const tamlung = p * 37.5 / OZ;
-    const chi = p * 3.75 / OZ;
-
-    out.innerHTML = `
-      <div class="kg-c">
-        <div>
-          <small>${shown} · ${SYM[metal]}/USD</small>
-          <b>${usd(p, d)} <span style="font-size:12px;color:#a79d89;font-weight:500">/ oz</span></b>
-          <small style="margin-top:2px">1 ជី: ${usd(chi, 2)} · ${khr(tamlung * S.fx)} / តម្លឹង</small>
-        </div>
-        <div style="text-align:right">
-          <small>1 តម្លឹង: <strong style="color:#f7f1e3">${usd(tamlung, 2)}</strong></small>
-          <i class="${diff >= 0 ? "kg-up" : "kg-dn"}" style="color:inherit;display:block;margin-top:4px">
-            ធៀបបច្ចុប្បន្ន ${diff >= 0 ? "▲ +" : "▼ "}${diff.toFixed(2)}%
-          </i>
-        </div>
-      </div>`;
-  } catch (err) {
-    out.textContent = "មិនអាចទាញយកទិន្នន័យសម្រាប់ថ្ងៃនេះបានទេ។ សូមជ្រើសរើសថ្ងៃផ្សេងទៀត។";
-  }
-}
-
-  document.querySelectorAll('#kgRng button').forEach((b) => {
-    b.onclick = () => {
-      range = b.dataset.r;
-      document.querySelectorAll('#kgRng button').forEach((x) => x.classList.toggle('on', x === b));
-      loadChart();
-    };
-  });
-
-  const todayISO2 = new Date().toISOString().slice(0, 10);
-  $('kgDt').max = todayISO2;
-  $('kgDbtn').onclick = lookupDate;
-  $('kgDt').onchange = () => lookupDate();
-  $('kgDt').onkeydown = (e) => { if (e.key === 'Enter') lookupDate(); };
-
-  // Record intraday ticks and re-align chart whenever live/manual spot updates
-  root.addEventListener('kg-spot-updated', () => {
-    const now = Date.now();
-    ['gold', 'silver'].forEach((m) => {
-      const val = S[m] && S[m].p;
-      if (val > 0) {
-        ticks[m].push([now, val]);
-        if (ticks[m].length > 120) ticks[m].shift();
+    function applySpot(metal, q, ohlcHint) {
+      const m = S[metal], dec = metal === 'gold' ? 2 : 3, today = getDayKey();
+      const p = parseFloat(q.p.toFixed(dec));
+      if (m.dayKey !== today || m.p === 0) { m.dayKey = today; m.hi = p; m.lo = p; }
+      m.p = p;
+      m.prevClose = q.prevClose > 0 ? parseFloat(q.prevClose.toFixed(dec)) : p;
+      m.ch = parseFloat(q.ch.toFixed(dec));
+      m.pc = parseFloat(q.pc.toFixed(2));
+      const hiSrc = (ohlcHint && ohlcHint.hi) || q.hi, loSrc = (ohlcHint && ohlcHint.lo) || q.lo;
+      if (hiSrc > 0 && loSrc > 0) {
+        m.hi = parseFloat(Math.max(hiSrc, p).toFixed(dec));
+        m.lo = parseFloat(Math.min(loSrc, p).toFixed(dec));
+      } else {
+        m.hi = parseFloat(Math.max(m.hi || p, p).toFixed(dec));
+        m.lo = parseFloat(Math.min(m.lo || p, p).toFixed(dec));
       }
-    });
-    loadChart(true);
-    if ($('kgDt').value) lookupDate();
-  });
+      m.src = q.src || 'Live Spot';
+    }
 
-  // Follow the Gold / Silver tabs
-  let lastM = curM();
-  new MutationObserver(() => {
-    if (curM() !== lastM) {
-      lastM = curM();
-      loadChart();
+    function createRipple(event, btn) {
+      const circle = document.createElement('span');
+      const diameter = Math.max(btn.clientWidth, btn.clientHeight), radius = diameter / 2;
+      const rect = btn.getBoundingClientRect();
+      circle.style.width = circle.style.height = diameter + 'px';
+      circle.style.left = (event.clientX - rect.left - radius) + 'px';
+      circle.style.top = (event.clientY - rect.top - radius) + 'px';
+      circle.classList.add('kg-ripple');
+      const existing = btn.querySelector('.kg-ripple');
+      if (existing) existing.remove();
+      btn.appendChild(circle);
+    }
+
+    async function fetchPrice(e) {
+      if (isFetching) return;
+      isFetching = true;
+      const upBtn = $('kgUp'), upTxt = $('kgUpTxt'), msg = $('kgMsg');
+      if (e && e.clientX) createRipple(e, upBtn);
+      upBtn.classList.add('loading');
+      upTxt.textContent = 'កំពុងទាញយកតម្លៃ...';
+      msg.textContent = 'កំពុងភ្ជាប់ទៅទីផ្សារ Spot...';
+
+      const oldP = S[cur].p;
+      let goldDone = false, silverDone = false;
+
+      const [tdRes, gpRes, stGoldRes, stSilverRes, fxRes] = await Promise.allSettled([
+        fetchTwelveDataSpot(),
+        fetchGoldPriceOrg(),
+        fetchStooqSpot('gold'),
+        fetchStooqSpot('silver'),
+        fetchText('https://open.er-api.com/v6/latest/USD', 4500).then(t => JSON.parse(t))
+      ]);
+      const td = tdRes.status === 'fulfilled' ? tdRes.value : null;
+      const gp = gpRes.status === 'fulfilled' ? gpRes.value : null;
+      const stG = stGoldRes.status === 'fulfilled' ? stGoldRes.value : null;
+      const stS = stSilverRes.status === 'fulfilled' ? stSilverRes.value : null;
+
+      if (td && td.gold) { applySpot('gold', td.gold); goldDone = true; }
+      else if (gp && gp.gold) { applySpot('gold', gp.gold, stG); goldDone = true; }
+      else if (stG) { applySpot('gold', stG); goldDone = true; }
+
+      if (td && td.silver) { applySpot('silver', td.silver); silverDone = true; }
+      else if (gp && gp.silver) { applySpot('silver', gp.silver, stS); silverDone = true; }
+      else if (stS) { applySpot('silver', stS); silverDone = true; }
+
+      const fallbacks = [];
+      const viaSwiss = async (metal, sym) => {
+        const p = await fetchSwissquote(sym);
+        const prevClose = await resolvePrevClose(metal, p), ch = p - prevClose;
+        applySpot(metal, { p, prevClose, ch, pc: prevClose ? (ch / prevClose) * 100 : 0, src: 'Swissquote Spot' });
+      };
+      if (!goldDone) {
+        fallbacks.push((async () => {
+          try { await viaSwiss('gold', 'XAU'); goldDone = true; return; } catch (er) {}
+          try { applySpot('gold', await fetchDirectGoldSpot()); goldDone = true; } catch (er) {}
+        })());
+      }
+      if (!silverDone) {
+        fallbacks.push((async () => {
+          try { await viaSwiss('silver', 'XAG'); silverDone = true; return; } catch (er) {}
+          try { applySpot('silver', await fetchDirectSilverFallback()); silverDone = true; } catch (er) {}
+        })());
+      }
+      if (fallbacks.length) await Promise.all(fallbacks);
+
+      if (fxRes.status === 'fulfilled' && fxRes.value && fxRes.value.rates && fxRes.value.rates.KHR > 0) {
+        S.fx = Math.round(fxRes.value.rates.KHR);
+      }
+
+      setTimeout(() => { upBtn.classList.remove('loading'); upTxt.textContent = 'ធ្វើបច្ចុប្បន្នភាពឥឡូវនេះ'; }, 300);
+      isFetching = false;
+
+      if (goldDone || silverDone) {
+        const dir = (oldP > 0 && S[cur].p !== oldP) ? (S[cur].p > oldP ? 1 : -1) : 0;
+        stamp(); addTick(); save(); render(dir); syncLivePointToChart();
+        msg.textContent = 'ធ្វើបច្ចុប្បន្នភាពដោយជោគជ័យ (' + S[cur].src + ')៖ ' + S.t;
+      } else {
+        msg.textContent = 'មិនអាចភ្ជាប់ទៅទីផ្សារបានទេ សូមសាកល្បងម្ដងទៀត។';
+      }
+    }
+
+    /* ================= HISTORY CHART ENGINE ================= */
+    function addTick() {
+      const n = Date.now(), lim = n - 864e5;
+      for (const k of ['gold', 'silver']) {
+        if (S[k].p <= 0) continue;
+        const l = ticks[k][ticks[k].length - 1];
+        if (!l || l[1] !== S[k].p || n - l[0] > 3e5) ticks[k].push([n, S[k].p]);
+        ticks[k] = ticks[k].filter(t => t[0] > lim).slice(-600);
+      }
+      try { localStorage.setItem(TICKS_KEY, JSON.stringify(ticks)); } catch (e) {}
+    }
+
+    function alignToSpot(metal, pts) {
+      if (!pts || !pts.length) return pts;
+      const spotNow = S[metal].p, lastVal = pts[pts.length - 1][1];
+      if (!spotNow || !lastVal) return pts;
+      const offset = spotNow - lastVal, dec = metal === 'gold' ? 2 : 3;
+      return pts.map(([t, v], idx) => [t, idx === pts.length - 1 ? spotNow : parseFloat((v + offset).toFixed(dec))]);
+    }
+
+    async function fetchTwelveDataSeries(metal, rng) {
+      if (!S.tdKey) throw new Error('no_key');
+      const pair = metal === 'gold' ? 'XAU/USD' : 'XAG/USD';
+      const cfg = { '1D': ['15min', 96], '1W': ['1h', 120], '1M': ['1day', 30], '1Y': ['1day', 250] }[rng];
+      const d = JSON.parse(await fetchText('https://api.twelvedata.com/time_series?symbol=' + encodeURIComponent(pair) + '&interval=' + cfg[0] + '&outputsize=' + cfg[1] + '&apikey=' + encodeURIComponent(S.tdKey), 5000));
+      if (!d || !Array.isArray(d.values) || d.values.length < 2) throw new Error('td_series_err');
+      return d.values.slice().reverse().map(v => [Date.parse(v.datetime.replace(' ', 'T') + 'Z'), parseFloat(v.close)]).filter(x => x[1] > 0);
+    }
+
+    async function fetchBinanceGoldSeries(rng) {
+      const cfg = { '1D': ['15m', 96], '1W': ['2h', 84], '1M': ['1d', 30], '1Y': ['1d', 250] }[rng];
+      const endpoints = [
+        'https://api.binance.com/api/v3/klines?symbol=PAXGUSDT&interval=' + cfg[0] + '&limit=' + cfg[1],
+        'https://data-api.binance.vision/api/v3/klines?symbol=PAXGUSDT&interval=' + cfg[0] + '&limit=' + cfg[1]
+      ];
+      for (const u of endpoints) {
+        try {
+          const arr = JSON.parse(await fetchText(u, 4500));
+          if (Array.isArray(arr) && arr.length >= 2) return alignToSpot('gold', arr.map(k => [Number(k[0]), parseFloat(k[4])]).filter(x => x[1] > 0));
+        } catch (e) {}
+      }
+      throw new Error('b_series_err');
+    }
+
+    async function fetchYahooSeries(metal, rng) {
+      const yfSym = metal === 'gold' ? 'GC=F' : 'SI=F';
+      const cfg = { '1D': ['2d', '15m', 96], '1W': ['7d', '1h', 120], '1M': ['1mo', '1d', 32], '1Y': ['1y', '1d', 260] }[rng];
+      const target = 'https://query1.finance.yahoo.com/v8/finance/chart/' + encodeURIComponent(yfSym) + '?range=' + cfg[0] + '&interval=' + cfg[1];
+      const pts = await fetchSmart(target, (txt) => {
+        const j = JSON.parse(txt), res = j && j.chart && j.chart.result && j.chart.result[0];
+        const ts = (res && res.timestamp) || [], cl = (res && res.indicators && res.indicators.quote && res.indicators.quote[0] && res.indicators.quote[0].close) || [];
+        const arr = [];
+        for (let i = 0; i < ts.length; i++) if (ts[i] && cl[i] > 0) arr.push([ts[i] * 1000, cl[i]]);
+        if (arr.length < 4) throw new Error('short');
+        return arr.slice(-cfg[2]);
+      }, 5000);
+      return alignToSpot(metal, pts);
+    }
+
+    async function fetchCdnSeries(metal, rng) {
+      const now = Date.now(), DAY = 864e5;
+      const spec = { '1W': [7, 1], '1M': [30, 1], '1Y': [365, 12] }[rng];
+      if (!spec) throw new Error('unsupported');
+      const dates = [];
+      for (let d = spec[0]; d >= 1; d -= spec[1]) dates.push(now - d * DAY);
+      const res = await Promise.all(dates.map(async ts => { const p = await fetchCdnDay(metal, fmtDateUTC(ts)); return p ? [ts, p] : null; }));
+      const valid = res.filter(Boolean);
+      if (S[metal].p > 0) valid.push([now, S[metal].p]);
+      if (valid.length < 3) throw new Error('short_cdn');
+      return valid;
+    }
+
+    function syncDayRangeFromChart(metal, pts) {
+      if (!pts || pts.length < 2 || S[metal].p <= 0) return;
+      const cutoff = Date.now() - 864e5;
+      const recent = pts.filter(p => p[0] >= cutoff).map(p => p[1]);
+      if (!recent.length) return;
+      recent.push(S[metal].p);
+      const dec = metal === 'gold' ? 2 : 3;
+      if (S[metal].hi <= S[metal].p && S[metal].lo >= S[metal].p) {
+        S[metal].hi = parseFloat(Math.max.apply(null, recent).toFixed(dec));
+        S[metal].lo = parseFloat(Math.min.apply(null, recent).toFixed(dec));
+        save();
+        if (metal === cur) { $('kgHi').textContent = usd(S[metal].hi, dec); $('kgLo').textContent = usd(S[metal].lo, dec); }
+      }
+    }
+
+    async function getHistorySeries(metal, rng) {
+      const cKey = metal + '|' + rng;
+      if (hcache[cKey] && Date.now() - hcache[cKey].ts < 90000) return alignToSpot(metal, hcache[cKey].pts);
+      let pts = null;
+      if (S.tdKey) { try { pts = await fetchTwelveDataSeries(metal, rng); } catch (e) {} }
+      if ((!pts || pts.length < 2) && metal === 'gold') { try { pts = await fetchBinanceGoldSeries(rng); } catch (e) {} }
+      if (!pts || pts.length < 2) { try { pts = await fetchYahooSeries(metal, rng); } catch (e) {} }
+      if ((!pts || pts.length < 2) && rng !== '1D') { try { pts = await fetchCdnSeries(metal, rng); } catch (e) {} }
+      if ((!pts || pts.length < 2) && rng === '1D' && ticks[metal] && ticks[metal].length >= 2) pts = ticks[metal];
+      if (pts && pts.length >= 2) {
+        if (rng === '1D') syncDayRangeFromChart(metal, pts);
+        hcache[cKey] = { ts: Date.now(), pts };
+      }
+      return pts;
+    }
+
+    function syncLivePointToChart() {
+      const p = S[cur].p;
+      if (!p || !activePts || activePts.length < 2) { loadChart(true); return; }
+      const now = Date.now(), last = activePts[activePts.length - 1];
+      if (now - last[0] < 60000) activePts[activePts.length - 1] = [now, p]; else activePts.push([now, p]);
+      drawChart(activePts);
+    }
+
+    const CW = 480, CH = 175, CTOP = 34, CBOT = 8;
+    function drawChart(pts) {
+      const svg = $('kgSvg'), cm = $('kgCmsg');
+      if (!pts || pts.length < 2) {
+        svg.innerHTML = ''; $('kgCLo').textContent = ''; $('kgCChg').textContent = '';
+        cm.style.display = 'flex'; cm.textContent = 'មិនអាចទាញយកប្រវត្តិក្រាហ្វបានទេ។';
+        return;
+      }
+      activePts = pts;
+      cm.style.display = 'none';
+      const ys = pts.map(p => p[1]);
+      const mn = Math.min.apply(null, ys), mx = Math.max.apply(null, ys), sp = (mx - mn) || 1, flat = mx === mn;
+      const xy = pts.map((p, i) => [(i / (pts.length - 1)) * CW, CTOP + (flat ? 0.5 : 1 - (p[1] - mn) / sp) * (CH - CTOP - CBOT)]);
+      const line = xy.map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' ');
+      const up = ys[ys.length - 1] >= ys[0];
+      const col = up ? '#5fd39a' : '#ff7b6b';
+      svg.innerHTML = `
+        <defs><linearGradient id="kgGf" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="${col}" stop-opacity=".30"/><stop offset="1" stop-color="${col}" stop-opacity="0"/>
+        </linearGradient></defs>
+        <path d="${line} L${CW} ${CH} L0 ${CH} Z" fill="url(#kgGf)"/>
+        <path d="${line}" fill="none" stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/>
+        <line id="kgCLine" x1="0" y1="${CTOP - 4}" x2="0" y2="${CH}" stroke="rgba(255,255,255,0.28)" stroke-width="1" stroke-dasharray="3 3" style="display:none"/>
+        <circle id="kgCDot" cx="0" cy="0" r="4.5" fill="${col}" stroke="#0c0a07" stroke-width="2" style="display:none"/>`;
+      updateChartCap();
+    }
+
+    function updateChartCap() {
+      if (!activePts || activePts.length < 2) return;
+      const ys = activePts.map(p => p[1]);
+      const mn = Math.min.apply(null, ys), mx = Math.max.apply(null, ys);
+      const up = ys[ys.length - 1] >= ys[0], d = cur === 'gold' ? 2 : 3;
+      const pc = ((ys[ys.length - 1] / ys[0]) - 1) * 100;
+      $('kgCLo').style.color = '#a79d89';
+      $('kgCLo').textContent = usd(mn, d) + ' – ' + usd(mx, d);
+      $('kgCChg').className = up ? 'kg-up' : 'kg-dn';
+      $('kgCChg').textContent = (up ? '▲ +' : '▼ ') + pc.toFixed(2) + '%';
+    }
+
+    const chartBox = $('kgChartBox');
+    function handlePointer(clientX) {
+      if (!activePts || activePts.length < 2) return;
+      const rect = chartBox.getBoundingClientRect();
+      const idx = Math.round(Math.max(0, Math.min(1, (clientX - rect.left) / rect.width)) * (activePts.length - 1));
+      const pt = activePts[idx];
+      if (!pt) return;
+      const ys = activePts.map(p => p[1]);
+      const mn = Math.min.apply(null, ys), mx = Math.max.apply(null, ys), sp = (mx - mn) || 1, flat = mx === mn;
+      const cx = (idx / (activePts.length - 1)) * CW;
+      const cy = CTOP + (flat ? 0.5 : 1 - (pt[1] - mn) / sp) * (CH - CTOP - CBOT);
+      const cLine = $('kgCLine'), cDot = $('kgCDot');
+      if (cLine && cDot) {
+        cLine.setAttribute('x1', cx.toFixed(1)); cLine.setAttribute('x2', cx.toFixed(1)); cLine.style.display = 'block';
+        cDot.setAttribute('cx', cx.toFixed(1)); cDot.setAttribute('cy', cy.toFixed(1)); cDot.style.display = 'block';
+      }
+      const d = cur === 'gold' ? 2 : 3;
+      const dtStr = new Date(pt[0]).toLocaleString('en-GB', {
+        day: '2-digit', month: 'short', year: range === '1Y' ? 'numeric' : undefined,
+        hour: (range === '1D' || range === '1W') ? '2-digit' : undefined,
+        minute: (range === '1D' || range === '1W') ? '2-digit' : undefined
+      });
+      $('kgCLo').style.color = '#f7f1e3';
+      $('kgCLo').textContent = dtStr + ' · ' + usd(pt[1], d);
+      const diff = ((pt[1] / ys[0]) - 1) * 100;
+      $('kgCChg').className = diff >= 0 ? 'kg-up' : 'kg-dn';
+      $('kgCChg').textContent = (diff >= 0 ? '▲ +' : '▼ ') + diff.toFixed(2) + '%';
+    }
+    function clearPointer() {
+      if ($('kgCLine')) $('kgCLine').style.display = 'none';
+      if ($('kgCDot')) $('kgCDot').style.display = 'none';
+      updateChartCap();
+    }
+    chartBox.addEventListener('mousemove', e => handlePointer(e.clientX));
+    chartBox.addEventListener('mouseleave', clearPointer);
+    chartBox.addEventListener('touchmove', e => { if (e.touches && e.touches[0]) handlePointer(e.touches[0].clientX); }, { passive: true });
+    chartBox.addEventListener('touchend', clearPointer);
+
+    async function loadChart(silent) {
+      const metal = cur, rngNow = range;
+      if (!silent) { $('kgCmsg').style.display = 'flex'; $('kgCmsg').textContent = 'កំពុងទាញយកក្រាហ្វ...'; }
+      const pts = await getHistorySeries(metal, rngNow);
+      if (metal !== cur || range !== rngNow) return;
+      drawChart(pts);
+    }
+
+    /* ================= DATE LOOKUP ================= */
+    const todayISO = getDayKey();
+    $('kgDt').max = todayISO;
+
+    async function findHistoricalPrice(metal, dateStr) {
+      if (dateStr >= todayISO && S[metal].p > 0) return { date: todayISO, price: S[metal].p, exact: true };
+      const targetMs = Date.parse(dateStr + 'T00:00:00Z'), DAY = 864e5;
+      const cands = [0, 1, 2, 3, 4].map(o => fmtDateUTC(targetMs - o * DAY));
+      const checks = await Promise.all(cands.map(async dStr => {
+        const p = await fetchCdnDay(metal, dStr);
+        return p ? { date: dStr, price: p, exact: dStr === dateStr } : null;
+      }));
+      const hit = checks.find(Boolean);
+      if (hit) return hit;
+      if (metal === 'gold') {
+        try {
+          const arr = JSON.parse(await fetchText('https://api.binance.com/api/v3/klines?symbol=PAXGUSDT&interval=1d&startTime=' + (targetMs - 7 * DAY) + '&endTime=' + (targetMs + DAY - 1) + '&limit=10', 4500));
+          if (Array.isArray(arr) && arr.length) {
+            const last = arr[arr.length - 1], fd = fmtDateUTC(Number(last[0]));
+            return { date: fd, price: parseFloat(Number(last[4]).toFixed(2)), exact: fd === dateStr };
+          }
+        } catch (e) {}
+      }
+      throw new Error('not_found');
+    }
+
+    async function lookupDate() {
+      const v = $('kgDt').value, out = $('kgDres'), metal = cur;
+      if (!v) { out.textContent = 'សូមជ្រើសរើសថ្ងៃជាមុនសិន'; return; }
+      out.textContent = 'កំពុងស្វែងរកតម្លៃ...';
+      try {
+        const hit = await findHistoricalPrice(metal, v);
+        if (cur !== metal) return;
+        const shown = hit.exact ? v : hit.date + ' (ជិតបំផុតមុន ' + v + ')';
+        const p = hit.price, now = S[metal].p, diff = now > 0 ? ((now / p) - 1) * 100 : 0;
+        const d = metal === 'gold' ? 2 : 3, tam = p * 37.5 / OZ, chi = p * 3.75 / OZ;
+        out.innerHTML = `
+          <div class="kg-c">
+            <div>
+              <small>${shown} · ${SYM[metal]}/USD</small>
+              <b>${usd(p, d)} <span style="font-size:12px;color:#a79d89;font-weight:500">/ oz</span></b>
+              <small style="margin-top:2px">1 ជី: ${usd(chi, 2)} · ${khr(tam * S.fx)} / តម្លឹង</small>
+            </div>
+            <div style="text-align:right">
+              <small>1 តម្លឹង: <strong style="color:#f7f1e3">${usd(tam, 2)}</strong></small>
+              <i class="${diff >= 0 ? 'kg-up' : 'kg-dn'}" style="color:inherit;display:block;margin-top:4px">
+                ធៀបបច្ចុប្បន្ន ${diff >= 0 ? '▲ +' : '▼ '}${diff.toFixed(2)}%
+              </i>
+            </div>
+          </div>`;
+      } catch (err) {
+        out.textContent = 'មិនមានទិន្នន័យសម្រាប់ថ្ងៃនេះទេ សូមសាកថ្ងៃផ្សេង។';
+      }
+    }
+
+    /* ================= UI EVENTS ================= */
+    function switchMetal(m) {
+      cur = m; render(); loadChart();
+      if (S[m].p <= 0) fetchPrice();
       if ($('kgDt').value) lookupDate();
     }
-  }).observe(root, { attributes: true, attributeFilter: ['data-m'] });
+    $('kgTabGold').onclick = () => switchMetal('gold');
+    $('kgTabSilver').onclick = () => switchMetal('silver');
+    $('kgUp').onclick = fetchPrice;
+    $('kgDbtn').onclick = lookupDate;
+    $('kgDt').onchange = lookupDate;
+    $('kgDt').onkeydown = (e) => { if (e.key === 'Enter') lookupDate(); };
 
-  setTimeout(loadChart, 600);
-})();
-</script>
+    document.querySelectorAll('#kgRng button').forEach((b) => {
+      b.onclick = () => {
+        range = b.dataset.r;
+        document.querySelectorAll('#kgRng button').forEach((x) => x.classList.toggle('on', x === b));
+        loadChart();
+      };
+    });
+
+    // manual spot / FX override
+    function manual() {
+      const p = parseFloat($('kgIn').value), f = parseFloat($('kgFx').value);
+      if (f > 0) S.fx = f;
+      let dir = 0;
+      if (p > 0 && p !== S[cur].p) {
+        const m = S[cur], dec = cur === 'gold' ? 2 : 3;
+        const base = m.prevClose > 0 ? m.prevClose : p;
+        dir = m.p > 0 ? (p > m.p ? 1 : -1) : 0;
+        m.p = parseFloat(p.toFixed(dec));
+        m.ch = parseFloat((m.p - base).toFixed(dec));
+        m.pc = base ? parseFloat(((m.ch / base) * 100).toFixed(2)) : 0;
+        m.hi = Math.max(m.hi || m.p, m.p);
+        m.lo = Math.min(m.lo || m.p, m.p);
+        m.src = 'Manual';
+        stamp();
+      }
+      save(); render(dir); syncLivePointToChart();
+    }
+    $('kgIn').onchange = manual;
+    $('kgFx').onchange = manual;
+
+    // TwelveData key (optional, free) → true live spot + real series
+    const keyEl = $('kgTdKey');
+    if (keyEl) keyEl.onchange = () => {
+      const key = keyEl.value.trim();
+      if (key === S.tdKey) return;
+      S.tdKey = key; save(); hcache = {};
+      fetchPrice().then(() => loadChart());
+    };
+
+    function startAuto() {
+      if (timer) clearInterval(timer);
+      timer = setInterval(fetchPrice, 15000);
+      $('kgAuto').classList.add('active');
+      $('kgAutoTxt').textContent = 'ស្វ័យប្រវត្តិ៖ 15វិនាទី (បើក)';
+    }
+    $('kgAuto').onclick = (e) => {
+      const autoBtn = $('kgAuto');
+      if (e && e.clientX) createRipple(e, autoBtn);
+      if (timer) {
+        clearInterval(timer); timer = null;
+        autoBtn.classList.remove('active');
+        $('kgAutoTxt').textContent = 'ស្វ័យប្រវត្តិ៖ បិទ';
+      } else { fetchPrice(); startAuto(); }
+    };
+
+    // stay in sync with khmergold.html (or another tab) through shared storage
+    window.addEventListener('storage', (ev) => {
+      if (ev.key !== STORAGE_KEY || !ev.newValue) return;
+      try {
+        const s = JSON.parse(ev.newValue), today = getDayKey();
+        for (const k of ['gold', 'silver']) if (s[k] && s[k].p > 0) Object.assign(S[k], s[k], { dayKey: today });
+        if (s.fx > 0) S.fx = s.fx;
+        if (s.tdKey !== undefined) S.tdKey = s.tdKey;
+        if (s.t) S.t = s.t;
+        render(); syncLivePointToChart();
+      } catch (e) {}
+    });
+
+    /* ---- particle shimmer (drawn inside the card only) ---- */
+    const cvs = $('kgParticles'), ctx = cvs.getContext('2d');
+    let PW = 0, PH = 0;
+    const pts = [];
+    function sizeCanvas() {
+      const w = cvs.clientWidth, h = cvs.clientHeight;
+      if (w && h && (w !== PW || h !== PH)) { PW = cvs.width = w; PH = cvs.height = h; }
+    }
+    for (let i = 0; i < 34; i++) {
+      pts.push({
+        x: Math.random() * 600, y: Math.random() * 600, r: Math.random() * 2.2 + 0.6,
+        vy: -(Math.random() * 0.45 + 0.15), vx: (Math.random() - 0.5) * 0.3,
+        a: Math.random() * 0.65 + 0.15, da: (Math.random() * 0.012 + 0.004) * (Math.random() < 0.5 ? 1 : -1)
+      });
+    }
+    function drawParticles() {
+      requestAnimationFrame(drawParticles);
+      if (!cvs.offsetParent) return;
+      sizeCanvas();
+      if (!PW || !PH) return;
+      ctx.clearRect(0, 0, PW, PH);
+      const isGold = cur === 'gold';
+      for (const p of pts) {
+        p.x += p.vx; p.y += p.vy; p.a += p.da;
+        if (p.a > 0.8 || p.a < 0.1) p.da *= -1;
+        if (p.y < -10) { p.y = PH + 10; p.x = Math.random() * PW; }
+        if (p.x < -10) p.x = PW + 10;
+        if (p.x > PW + 10) p.x = -10;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = isGold ? 'rgba(255, 210, 63, ' + p.a + ')' : 'rgba(180, 212, 255, ' + p.a + ')';
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = isGold ? '#ffd23f' : '#7aa2ff';
+        ctx.fill();
+      }
+    }
+    drawParticles();
+
+    /* ---- boot ---- */
+    render();
+    loadChart();
+    fetchPrice();
+    startAuto();
+  })();
+  </script>
   <script>
     /* Gold Prime Khmer card: smooth-scroll to the live Khmer gold section (no separate page, no 404) */
     function goToKhmerGold(e) {
