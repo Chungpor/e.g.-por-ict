@@ -858,6 +858,18 @@
         </div>
       </div>
 
+      <!-- LIVE CURRENT ENTRY FRESHNESS & DRIFT GUARD -->
+      <div id="ksnrFreshBar" class="ksnr-fresh-bar">
+        <div class="flex items-center gap-2 flex-wrap min-w-0">
+          <span id="ksnrFreshBadge" class="font-extrabold text-emerald-300">🟢 FRESH ENTRY · ចូលភ្លាមៗបាន</span>
+          <span id="ksnrLiveNowPrice" class="font-mono text-slate-300">Live: -</span>
+        </div>
+        <button type="button" id="btnRefreshFreshEntry" class="ksnr-refresh-entry-btn">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          <span>ចាប់ Entry ថ្មីឥឡូវ</span>
+        </button>
+      </div>
+
       <!-- GRADE A+ / B / C CARDS + CONFLUENCE PROGRESS BAR -->
       <div class="ksnr-grade-card">
         <div class="ksnr-grade-grid">

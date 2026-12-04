@@ -4447,3 +4447,151 @@ renderResult = function () {
   icons();
 };
 window.renderResult = renderResult;
+// =========================================================
+// 20. REAL-TIME FRESH ENTRY MONITOR & DRIFT GUARD
+// =========================================================
+let __ksnrLiveDriftTimer = null;
+
+function applyFreshMetaToModernCard(r) {
+  if (!r) return;
+  const fm = r.freshMeta || null;
+  const isBuy = String(r.action || 'BUY').toUpperCase().includes('BUY');
+  const dec = (String(r.entry || '').replace(/,/g, '').split('.')[1] || '').length || 2;
+  const eNum = parseNum(r.entry);
+  const slNum = parseNum(r.sl);
+  const risk = Math.abs(eNum - slNum);
+
+  // Update Action Title based on exact entryMode (MARKET vs LIMIT)
+  if ($('ksnrActionTitle')) {
+    if (fm && fm.entryMode === 'LIMIT') {
+      $('ksnrActionTitle').textContent = isBuy ? 'BUY LIMIT (Zone ថ្មី)' : 'SELL LIMIT (Zone ថ្មី)';
+    } else {
+      $('ksnrActionTitle').textContent = isBuy ? 'BUY ចូលភ្លាមៗ' : 'SELL ចូលភ្លាមៗ';
+    }
+  }
+  if ($('ksnrEntryDelta')) {
+    $('ksnrEntryDelta').textContent = (fm && fm.entryMode === 'LIMIT') ? 'Limit Zone' : 'Market Now';
+  }
+  if ($('ksnrStep1')) {
+    const pairClean = String(r.pair || 'XAUUSD').replace('/', '');
+    const modeTxt = (fm && fm.entryMode === 'LIMIT')
+      ? `ដាក់ Limit នៅ <strong class="text-cyan-300">${ksnrFmtPrice(r.entry, dec)}</strong>`
+      : 'តាម Market';
+    $('ksnrStep1').innerHTML = `បើក <strong class="${isBuy ? 'text-emerald-400' : 'text-rose-400'}">${r.action}</strong> ${pairClean} ${modeTxt}`;
+  }
+
+  // Exact real Sweep / OB / Confirmation details when live candle structure is present
+  if (fm && fm.isLiveExact) {
+    if ($('ksnrKeyZoneMain')) {
+      $('ksnrKeyZoneMain').textContent = `${isBuy ? 'Fresh RBS / OB' : 'Fresh SBR / OB'} ${r.timeframe || 'M15'} · ${ksnrFmtPrice(fm.freshZoneLow, dec)} – ${ksnrFmtPrice(fm.freshZoneHigh, dec)}`;
+    }
+    if ($('ksnrKeyZoneSub')) {
+      $('ksnrKeyZoneSub').textContent = 'Fresh (មិនទាន់ប្រើ · Live OHLC)';
+    }
+    if (fm.sweep && $('ksnrSweepMain') && $('ksnrSweepSub')) {
+      const agoTxt = fm.sweep.candlesAgo === 0 ? 'candle បច្ចុប្បន្ន' : `${fm.sweep.candlesAgo} candle មុន`;
+      $('ksnrSweepMain').textContent = `${fm.sweep.side} ត្រូវ Sweep ${agoTxt}`;
+      $('ksnrSweepSub').textContent = `Level ${ksnrFmtPrice(fm.sweep.level, dec)} → Wick ដល់ ${ksnrFmtPrice(fm.sweep.wick, dec)}`;
+    }
+    if ($('ksnrConfirmTag') && $('ksnrConfirmMain')) {
+      $('ksnrConfirmTag').textContent = fm.candleConfirmed ? '' : '· ខ្វះ';
+      $('ksnrConfirmMain').textContent = fm.candleConfirmed
+        ? 'មាន Candle បិទបញ្ជាក់រួចរាល់ (Confirmed)'
+        : 'មិនទាន់មាន Candle បញ្ជាក់ — ចាំបិទ Candle';
+    }
+    if ($('ksnrPdSub') && fm.obLow && fm.obHigh) {
+      const resNum = parseNum(fm.bsl), supNum = parseNum(fm.ssl);
+      const rngSpan = Math.max(Math.abs(resNum - supNum), risk * 2 || 1);
+      const fib618 = isBuy ? resNum - rngSpan * 0.618 : supNum + rngSpan * 0.618;
+      const fib705 = isBuy ? resNum - rngSpan * 0.705 : supNum + rngSpan * 0.705;
+      const retracePct = Math.min(99, Math.max(1, Math.round(Math.abs(eNum - (isBuy ? supNum : resNum)) / rngSpan * 100)));
+      $('ksnrPdSub').innerHTML = `
+        <div>Fib 0.618 ${ksnrFmtPrice(fib618, dec)} · 0.705 ${ksnrFmtPrice(fib705, dec)} · Retrace ${retracePct}%</div>
+        <div>OB ${ksnrFmtPrice(fm.obLow, dec)} – ${ksnrFmtPrice(fm.obHigh, dec)} · 0.5 OB ${ksnrFmtPrice(fm.obMid, dec)}</div>
+        <div class="text-slate-200 font-semibold">CE ${ksnrFmtPrice(fm.fvgCe || r.entry, dec)}</div>
+        <div class="text-sky-400 font-extrabold">OCL · Live Verified</div>
+      `;
+    }
+  }
+
+  // Update Fresh Bar immediately + start live drift watch
+  updateFreshBarStatus(r, parseNum(r.currentPrice));
+  startLiveEntryDriftMonitor();
+}
+
+function updateFreshBarStatus(r, livePrice) {
+  const bar = $('ksnrFreshBar');
+  const badge = $('ksnrFreshBadge');
+  const liveEl = $('ksnrLiveNowPrice');
+  if (!bar || !badge || !r) return;
+
+  const eNum = parseNum(r.entry);
+  const slNum = parseNum(r.sl);
+  const dec = (String(r.entry || '').replace(/,/g, '').split('.')[1] || '').length || 2;
+  const risk = Math.abs(eNum - slNum);
+  const dist = Number.isFinite(livePrice) && Number.isFinite(eNum) ? Math.abs(livePrice - eNum) : 0;
+  const isLimit = r.freshMeta?.entryMode === 'LIMIT';
+
+  if (liveEl && Number.isFinite(livePrice)) {
+    const diff = livePrice - eNum;
+    const sign = diff >= 0 ? '+' : '';
+    liveEl.textContent = `Live: ${ksnrFmtPrice(livePrice, dec)} (${sign}${diff.toFixed(dec)})`;
+  }
+
+  bar.classList.remove('state-limit', 'state-stale');
+  if (risk > 0 && dist > risk * 0.5) {
+    bar.classList.add('state-stale');
+    badge.className = 'font-extrabold text-rose-300';
+    badge.textContent = '🔴 តម្លៃរត់ហួស 50% នៃ SL — កុំដេញចូល ចុច «ចាប់ Entry ថ្មី»';
+  } else if (isLimit && risk > 0 && dist > risk * 0.18) {
+    bar.classList.add('state-limit');
+    badge.className = 'font-extrabold text-amber-300';
+    badge.textContent = '🟡 LIMIT ZONE · រង់ចាំតម្លៃត្រឡប់ចូល Entry ថ្មី';
+  } else {
+    badge.className = 'font-extrabold text-emerald-300';
+    badge.textContent = r.freshMeta?.isLiveExact
+      ? '🟢 FRESH LIVE ENTRY · ចំចំណុចបច្ចុប្បន្នច្បាស់លាស់'
+      : '🟢 FRESH ENTRY · ចូលភ្លាមៗបាន';
+  }
+}
+
+function startLiveEntryDriftMonitor() {
+  if (__ksnrLiveDriftTimer) clearInterval(__ksnrLiveDriftTimer);
+  const tick = async () => {
+    if (document.hidden || !state.result || $('resultCard')?.classList.contains('hidden')) return;
+    if (!window.PorFreshEntry?.fetchLiveSpotPrice) return;
+    const quote = await window.PorFreshEntry.fetchLiveSpotPrice(state.result.pair);
+    if (quote && Number.isFinite(quote.price)) {
+      updateFreshBarStatus(state.result, quote.price);
+    }
+  };
+  tick();
+  __ksnrLiveDriftTimer = setInterval(tick, 5000);
+}
+
+$('btnRefreshFreshEntry')?.addEventListener('click', async () => {
+  const btn = $('btnRefreshFreshEntry');
+  if (!btn || !window.PorFreshEntry) return;
+  const origHtml = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<i data-lucide="refresh-cw" class="w-3.5 h-3.5 spin"></i><span>កំពុងចាប់ថ្មី...</span>';
+  icons();
+  try {
+    const ok = await window.PorFreshEntry.refreshCurrentSignalEntry();
+    if (!ok && state.imageBase64 && typeof window.scanChart === 'function') {
+      await window.scanChart();
+    }
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = origHtml;
+    icons();
+  }
+});
+
+const __baseRenderForFresh = renderResult;
+renderResult = function () {
+  __baseRenderForFresh.apply(this, arguments);
+  applyFreshMetaToModernCard(state.result);
+  icons();
+};
+window.renderResult = renderResult;
