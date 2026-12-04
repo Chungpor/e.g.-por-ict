@@ -2021,3 +2021,357 @@ html{scrollbar-gutter:stable}
 ::-webkit-scrollbar-button{display:none;width:0;height:0}
 ::-webkit-scrollbar-corner{background:transparent}
 @media (pointer:coarse){::-webkit-scrollbar{width:6px;height:6px}}
+/* =====================================================================
+   K-SNR / POR-SNR MODERN SIGNAL CARD GRAPHICS (MATCHES REFERENCE UI)
+   ===================================================================== */
+.ksnr-shell {
+  background: linear-gradient(180deg, #0b1120 0%, #080d19 100%) !important;
+  border: 1px solid rgba(56, 189, 248, 0.24) !important;
+  border-radius: 26px !important;
+  box-shadow: 0 24px 60px -15px rgba(0, 0, 0, 0.88), 0 0 32px rgba(24, 255, 255, 0.08);
+}
+
+/* Top Action Box + Circular Grade Orb */
+.ksnr-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  margin-bottom: 1rem;
+}
+
+.ksnr-action-box {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.95rem 1.05rem;
+  border-radius: 18px;
+  border: 1px solid rgba(244, 63, 94, 0.45);
+  background: linear-gradient(135deg, rgba(136, 19, 55, 0.34) 0%, rgba(28, 16, 29, 0.9) 100%);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.08), 0 0 24px rgba(244, 63, 94, 0.14);
+}
+.ksnr-action-box.is-buy {
+  border-color: rgba(52, 211, 153, 0.48);
+  background: linear-gradient(135deg, rgba(6, 95, 70, 0.36) 0%, rgba(12, 27, 30, 0.9) 100%);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.08), 0 0 24px rgba(16, 185, 129, 0.16);
+}
+
+.ksnr-action-title {
+  font-size: 1.2rem;
+  font-weight: 800;
+  line-height: 1.2;
+  color: #fb7185;
+}
+.ksnr-action-box.is-buy .ksnr-action-title {
+  color: #34d399;
+}
+.ksnr-action-sub {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #cbd5e1;
+  margin-top: 0.2rem;
+  opacity: 0.9;
+}
+
+/* Glowing Circular Grade Orb */
+.ksnr-grade-orb {
+  width: 78px;
+  height: 78px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  position: relative;
+}
+.ksnr-grade-orb.grade-a {
+  background: radial-gradient(circle at 35% 30%, #6ee7b7 0%, #10b981 48%, #065f46 100%);
+  box-shadow: 0 0 28px rgba(16, 185, 129, 0.55), 0 0 55px rgba(16, 185, 129, 0.25), inset 0 2px 4px rgba(255, 255, 255, 0.45);
+}
+.ksnr-grade-orb.grade-b {
+  background: radial-gradient(circle at 35% 30%, #fde68a 0%, #f59e0b 50%, #92400e 100%);
+  box-shadow: 0 0 28px rgba(245, 158, 11, 0.55), 0 0 55px rgba(245, 158, 11, 0.25), inset 0 2px 4px rgba(255, 255, 255, 0.45);
+}
+.ksnr-grade-orb.grade-c {
+  background: radial-gradient(circle at 35% 30%, #fda4af 0%, #e11d48 52%, #881337 100%);
+  box-shadow: 0 0 28px rgba(244, 63, 94, 0.55), 0 0 55px rgba(244, 63, 94, 0.28), inset 0 2px 4px rgba(255, 255, 255, 0.4);
+}
+.ksnr-grade-orb .orb-lbl {
+  font-size: 0.56rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: rgba(255, 255, 255, 0.88);
+}
+.ksnr-grade-orb .orb-val {
+  font-size: 1.55rem;
+  font-weight: 900;
+  line-height: 1.05;
+  color: #ffffff;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+/* Grade & Confluence Box */
+.ksnr-grade-card {
+  background: rgba(15, 22, 38, 0.9);
+  border: 1px solid rgba(51, 65, 85, 0.72);
+  border-radius: 18px;
+  padding: 0.9rem;
+  margin-bottom: 0.95rem;
+}
+.ksnr-grade-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin-bottom: 0.8rem;
+}
+.ksnr-grade-pill {
+  border-radius: 14px;
+  padding: 0.65rem 0.5rem;
+  text-align: center;
+  background: rgba(20, 29, 48, 0.88);
+  border: 1px solid rgba(51, 65, 85, 0.65);
+  transition: all 0.15s ease;
+}
+.ksnr-grade-pill .gp-code {
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: #94a3b8;
+}
+.ksnr-grade-pill .gp-sub {
+  font-size: 0.7rem;
+  color: #64748b;
+  margin-top: 2px;
+}
+.ksnr-grade-pill.active-a {
+  background: rgba(6, 78, 59, 0.35);
+  border: 1.5px solid #34d399;
+  box-shadow: 0 0 18px rgba(16, 185, 129, 0.28);
+}
+.ksnr-grade-pill.active-a .gp-code { color: #6ee7b7; }
+.ksnr-grade-pill.active-a .gp-sub { color: #a7f3d0; }
+
+.ksnr-grade-pill.active-b {
+  background: rgba(120, 53, 15, 0.35);
+  border: 1.5px solid #fbbf24;
+  box-shadow: 0 0 18px rgba(251, 191, 36, 0.28);
+}
+.ksnr-grade-pill.active-b .gp-code { color: #fde68a; }
+.ksnr-grade-pill.active-b .gp-sub { color: #fef3c7; }
+
+.ksnr-grade-pill.active-c {
+  background: rgba(136, 19, 55, 0.34);
+  border: 1.5px solid #fb7185;
+  box-shadow: 0 0 20px rgba(244, 63, 94, 0.32);
+}
+.ksnr-grade-pill.active-c .gp-code { color: #fda4af; }
+.ksnr-grade-pill.active-c .gp-sub { color: #ffe4e6; }
+
+.ksnr-progress-track {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(30, 41, 59, 0.95);
+  overflow: hidden;
+  margin: 0.55rem 0 0.7rem;
+}
+.ksnr-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #fb7185 0%, #fbbf24 50%, #34d399 100%);
+  transition: width 0.35s ease;
+}
+
+/* 3-Column Entry / SL / TP Cards */
+.ksnr-price-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin-bottom: 0.75rem;
+}
+.ksnr-price-card {
+  background: rgba(17, 24, 39, 0.94);
+  border: 1px solid rgba(51, 65, 85, 0.72);
+  border-radius: 16px;
+  padding: 0.85rem 0.5rem;
+  text-align: center;
+}
+.ksnr-price-card .pc-lbl {
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #94a3b8;
+  text-transform: uppercase;
+}
+.ksnr-price-card .pc-val {
+  font-family: 'Inter', monospace, sans-serif;
+  font-size: 1.08rem;
+  font-weight: 800;
+  margin-top: 0.35rem;
+  letter-spacing: -0.02em;
+  word-break: break-all;
+}
+@media (min-width: 640px) {
+  .ksnr-price-card .pc-val { font-size: 1.32rem; }
+}
+.ksnr-price-card .pc-delta {
+  font-family: 'Inter', monospace, sans-serif;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #64748b;
+  margin-top: 0.25rem;
+}
+
+/* 4 Metadata Pills */
+.ksnr-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-bottom: 1rem;
+}
+.ksnr-meta-pill {
+  padding: 0.32rem 0.72rem;
+  border-radius: 999px;
+  background: rgba(17, 25, 42, 0.94);
+  border: 1px solid rgba(51, 65, 85, 0.75);
+  color: #94a3b8;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+/* Numbered 1-2-3 Execution Steps */
+.ksnr-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-bottom: 0.95rem;
+}
+.ksnr-step-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #e2e8f0;
+}
+.ksnr-step-num {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  font-weight: 800;
+  background: rgba(6, 182, 212, 0.16);
+  border: 1px solid rgba(34, 211, 238, 0.45);
+  color: #38bdf8;
+}
+
+/* Structured Analysis Container (ការវិភាគ Por - SNR) */
+.ksnr-analysis-box {
+  background: rgba(12, 18, 32, 0.95);
+  border: 1px solid rgba(51, 65, 85, 0.75);
+  border-radius: 20px;
+  padding: 1rem;
+  margin-bottom: 1rem;
+}
+.ksnr-analysis-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: #7dd3fc;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid rgba(30, 41, 59, 0.92);
+  margin-bottom: 0.25rem;
+}
+.ksnr-analysis-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+  padding: 0.85rem 0;
+  border-bottom: 1px solid rgba(30, 41, 59, 0.68);
+}
+.ksnr-analysis-item:last-child {
+  border-bottom: none;
+  padding-bottom: 0.2rem;
+}
+.ksnr-icon-circle {
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(14, 165, 233, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  color: #38bdf8;
+  margin-top: 2px;
+}
+.ksnr-item-label {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #94a3b8;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.ksnr-item-main {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #f1f5f9;
+  margin-top: 0.2rem;
+  line-height: 1.4;
+}
+.ksnr-item-sub {
+  font-size: 0.78rem;
+  color: #94a3b8;
+  margin-top: 0.18rem;
+  line-height: 1.48;
+}
+
+/* Safety Check Box (ពិនិត្យសុវត្ថិភាព) */
+.ksnr-safety-box {
+  border-radius: 18px;
+  padding: 0.95rem 1rem;
+  margin-bottom: 0.95rem;
+  border: 1px solid rgba(244, 63, 94, 0.52);
+  background: linear-gradient(180deg, rgba(136, 19, 55, 0.22) 0%, rgba(24, 15, 28, 0.9) 100%);
+}
+.ksnr-safety-box.safe-low {
+  border-color: rgba(52, 211, 153, 0.5);
+  background: linear-gradient(180deg, rgba(6, 78, 59, 0.22) 0%, rgba(12, 25, 29, 0.9) 100%);
+}
+.ksnr-safety-box.safe-med {
+  border-color: rgba(251, 191, 36, 0.5);
+  background: linear-gradient(180deg, rgba(120, 53, 15, 0.22) 0%, rgba(25, 22, 18, 0.9) 100%);
+}
+
+/* Collapsible Checklist & Advanced Details */
+#ksnrChecklistDetails summary::-webkit-details-marker,
+#ksnrAdvancedDetails summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Sleek Dark Copy Signal Button matching Screenshot */
+#resultCard #btnCopySignal {
+  background: linear-gradient(180deg, rgba(24, 33, 54, 0.96), rgba(14, 21, 36, 0.98)) !important;
+  border: 1px solid rgba(148, 163, 184, 0.34) !important;
+  color: #f8fafc !important;
+  box-shadow: 0 8px 22px -8px rgba(0, 0, 0, 0.72), inset 0 1px 1px rgba(255, 255, 255, 0.1) !important;
+  animation: none !important;
+}
+#resultCard #btnCopySignal:hover {
+  border-color: #38bdf8 !important;
+  background: linear-gradient(180deg, rgba(30, 41, 66, 0.98), rgba(18, 27, 46, 0.98)) !important;
+}

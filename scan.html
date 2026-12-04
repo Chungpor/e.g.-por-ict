@@ -834,28 +834,124 @@
       </div>
     </div>
 
-    <!-- 6. RESULT CARD (VISUAL ANNOTATED CHART + 3-TIER PERFECT ENTRY + 7 STRATEGY BREAKDOWN) -->
-    <div id="resultCard" class="hidden w-full mt-6 hp-setup-shell rounded-[28px] p-5 sm:p-6 shadow-2xl animate-fadeIn">
+    <!-- 6. RESULT CARD (K-SNR / POR-SNR MODERN GRAPHIC DESIGN) -->
+    <div id="resultCard" class="hidden w-full mt-6 ksnr-shell hp-setup-shell rounded-[26px] p-4 sm:p-6 shadow-2xl animate-fadeIn">
 
-      <!-- 6A. HIGH PROBABILITY SETUP HERO BLOCK -->
-      <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
-        <h3 class="text-lg sm:text-2xl font-extrabold flex items-center gap-2 tracking-wide">
-          <span class="text-2xl">🔥</span>
-          <span id="hpSetupTitleText" class="hp-title-glow">លទ្ធផលស្កេន High Probability Setup</span>
-        </h3>
-        <button type="button" id="btnEditCurrentScan" class="px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/50 text-amber-300 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer transition-all">
-          <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
-          <span>Update / កែប្រែតម្លៃ</span>
-        </button>
+      <!-- TOP ACTION HEADER + GLOWING GRADE ORB -->
+      <div class="ksnr-top-row">
+        <div id="ksnrActionBox" class="ksnr-action-box">
+          <div id="ksnrActionIconWrap" class="text-rose-400 shrink-0">
+            <i data-lucide="trending-down" class="w-7 h-7"></i>
+          </div>
+          <div class="min-w-0 flex-1">
+            <div id="ksnrActionTitle" class="ksnr-action-title truncate">SELL ចូលភ្លាមៗ</div>
+            <div id="ksnrActionSub" class="ksnr-action-sub truncate">XAUUSD · Scalping 15m</div>
+          </div>
+          <button type="button" id="btnEditCurrentScan" title="Update / កែប្រែតម្លៃ" class="p-2 rounded-xl bg-slate-900/70 hover:bg-slate-800 border border-slate-700/80 text-amber-300 cursor-pointer shrink-0">
+            <i data-lucide="pencil" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div id="ksnrGradeOrb" class="ksnr-grade-orb grade-a">
+          <span class="orb-lbl">GRADE</span>
+          <span id="ksnrGradeLetter" class="orb-val">A+</span>
+        </div>
       </div>
 
-      <!-- Full-Width Green/Red Action Banner ("📈 ENTRY BUY NOW" / "📉 ENTRY SELL NOW") -->
-      <div id="hpActionBanner" class="hp-banner-buy w-full py-3.5 px-5 rounded-2xl font-extrabold text-sm sm:text-base tracking-wider uppercase flex items-center justify-center gap-2.5 mb-4">
-        <i id="hpActionBannerIcon" data-lucide="trending-up" class="w-5 h-5"></i>
-        <span id="hpActionBannerText">ENTRY BUY NOW</span>
+      <!-- GRADE A+ / B / C CARDS + CONFLUENCE PROGRESS BAR -->
+      <div class="ksnr-grade-card">
+        <div class="ksnr-grade-grid">
+          <div id="ksnrGradePillA" class="ksnr-grade-pill active-a">
+            <div class="gp-code">A+</div>
+            <div class="gp-sub">ល្អ</div>
+          </div>
+          <div id="ksnrGradePillB" class="ksnr-grade-pill">
+            <div class="gp-code">B</div>
+            <div class="gp-sub">មធ្យម</div>
+          </div>
+          <div id="ksnrGradePillC" class="ksnr-grade-pill">
+            <div class="gp-code">C</div>
+            <div class="gp-sub">ខ្សោយ</div>
+          </div>
+        </div>
+
+        <div class="text-xs sm:text-sm font-extrabold flex items-center gap-1.5 flex-wrap">
+          <span id="ksnrGradeStatusText" class="text-emerald-400">ល្អ · ឱកាសខ្ពស់</span>
+          <span class="text-slate-500">·</span>
+          <span id="ksnrConfluenceLabel" class="text-slate-300">Confluence 9/10</span>
+        </div>
+
+        <div class="ksnr-progress-track">
+          <div id="ksnrConfluenceFill" class="ksnr-progress-fill" style="width: 90%;"></div>
+        </div>
+
+        <p id="ksnrGradeAdviceText" class="text-xs text-slate-300 leading-relaxed">
+          Confirm គ្រប់គ្រាន់តាមយុទ្ធសាស្ត្រ។ អាចចូលតាមផែនការដោយគ្រប់គ្រងហានិភ័យ 1–2%។
+        </p>
       </div>
 
-      <!-- INTERACTIVE VISUAL ANNOTATED SCAN CHART (CLEAR PERFECT ENTRY OVERLAY) -->
+      <!-- 3-COLUMN ENTRY / STOP LOSS / TAKE PROFIT CARDS -->
+      <div class="ksnr-price-grid">
+        <div class="ksnr-price-card">
+          <div class="pc-lbl">ENTRY</div>
+          <div id="hpEntryBigPrice" class="pc-val text-white">-</div>
+          <div id="ksnrEntryDelta" class="pc-delta">Market</div>
+        </div>
+        <div class="ksnr-price-card">
+          <div class="pc-lbl">STOP LOSS</div>
+          <div id="hpSlBigPrice" class="pc-val text-rose-400">-</div>
+          <div id="ksnrSlDelta" class="pc-delta">-0.00</div>
+        </div>
+        <div class="ksnr-price-card">
+          <div class="pc-lbl">TAKE PROFIT</div>
+          <div id="hpTpBigPrice" class="pc-val text-emerald-400">-</div>
+          <div id="ksnrTpDelta" class="pc-delta">+0.00</div>
+        </div>
+      </div>
+
+      <!-- 4 METADATA PILLS -->
+      <div class="ksnr-meta-row">
+        <span id="ksnrPillRr" class="ksnr-meta-pill">R:R 1:2</span>
+        <span id="ksnrPillTp2" class="ksnr-meta-pill">TP2 -</span>
+        <span class="ksnr-meta-pill">TP → RR</span>
+        <span id="ksnrPillTime" class="ksnr-meta-pill">បង្កើតនៅ --:--</span>
+      </div>
+
+      <!-- 1-2-3 EXECUTION STEPS -->
+      <div class="ksnr-steps">
+        <div class="ksnr-step-row">
+          <span class="ksnr-step-num">1</span>
+          <span id="ksnrStep1">បើក BUY XAUUSD តាម Market</span>
+        </div>
+        <div class="ksnr-step-row">
+          <span class="ksnr-step-num">2</span>
+          <span id="ksnrStep2">ដាក់ SL - ភ្លាមៗ</span>
+        </div>
+        <div class="ksnr-step-row">
+          <span class="ksnr-step-num">3</span>
+          <span id="ksnrStep3">ដាក់ TP -</span>
+        </div>
+      </div>
+
+      <!-- CONCISE STRATEGY SUMMARY PARAGRAPH -->
+      <p id="hpAnalysisSummaryText" class="text-xs sm:text-sm text-slate-300 leading-relaxed mb-4"></p>
+
+      <!-- QUICK SWITCH 8 PRO STRATEGIES BAR -->
+      <div class="mb-4 flex items-center justify-between flex-wrap gap-2 p-2.5 rounded-xl bg-[#0b1220] border border-slate-800 text-xs">
+        <span class="text-slate-400 font-bold">🔄 ប្តូរយុទ្ធសាស្ត្រ៖</span>
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button type="button" id="btnResSwitchScalp" class="px-2.5 py-1 rounded-lg bg-cyan-500/20 border border-cyan-400/50 text-cyan-300 font-extrabold cursor-pointer">⚡ Scalp</button>
+          <button type="button" id="btnResSwitchSwing" class="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400/50 text-amber-300 font-extrabold cursor-pointer">🌊 Swing</button>
+          <button type="button" id="btnResSwitchAPlus" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-extrabold cursor-pointer">🏆 A+ ICT</button>
+          <button type="button" id="btnResSwitchMsnr" class="px-2.5 py-1 rounded-lg bg-purple-500/20 border border-purple-400/50 text-purple-300 font-extrabold cursor-pointer">👑 MSNR</button>
+          <button type="button" id="btnResSwitchAmd" class="px-2.5 py-1 rounded-lg bg-rose-500/20 border border-rose-400/50 text-rose-300 font-extrabold cursor-pointer">🔥 AMD</button>
+          <button type="button" id="btnResSwitch411" class="px-2.5 py-1 rounded-lg bg-yellow-500/20 border border-yellow-400/50 text-yellow-300 font-extrabold cursor-pointer">🕵️‍♂️ 4.11</button>
+          <button type="button" id="btnResSwitchRareFlip" class="px-2.5 py-1 rounded-lg bg-sky-500/20 border border-sky-400/50 text-sky-300 font-extrabold cursor-pointer">💎 Rare SNR</button>
+          <button type="button" id="btnResSwitchCrt" class="px-2.5 py-1 rounded-lg bg-lime-400/20 border border-lime-300/50 text-lime-200 font-extrabold cursor-pointer">🕯️ CRT</button>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE VISUAL ANNOTATED CHART -->
       <div id="annotatedChartBox" class="annotated-chart-shell rounded-2xl p-3 sm:p-4 mb-4">
         <div class="flex items-center justify-between flex-wrap gap-2 pb-2.5 mb-2.5 border-b border-slate-800">
           <div class="flex items-center gap-2">
@@ -864,15 +960,11 @@
             </span>
             <div>
               <div class="text-xs sm:text-sm font-extrabold text-white flex items-center gap-2 flex-wrap">
-                <span>📐 AI Visual Chart Map (គំនូសបន្ទាត់ Perfect Entry, HSL+ISL, #Flipped_SNR &amp; SL/TP)</span>
-                <span id="chartOverlayStrategyTag" class="px-2 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-400/50 text-[#18ffff] text-[10px] font-extrabold">
-                  SNIPER OVERLAY
-                </span>
+                <span>📐 AI Visual Chart Map</span>
+                <span id="chartOverlayStrategyTag" class="px-2 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-400/50 text-[#18ffff] text-[10px] font-extrabold">SNIPER OVERLAY</span>
               </div>
-              <p class="text-[11px] text-slate-400">បង្ហាញចំណុចចូល Perfect Entry, 4.11 Night Market (HSL) + ISL Yellow Zone, #Flipped_SNR (UL/LL), Liquidity Sweep និង Trendline 'X'</p>
             </div>
           </div>
-
           <div class="flex items-center gap-1.5">
             <button type="button" id="btnToggleChartOverlay" class="px-2.5 py-1.5 rounded-xl bg-[#111a2e] hover:bg-[#192745] border border-cyan-400/50 text-cyan-300 text-[11px] font-extrabold flex items-center gap-1 cursor-pointer">
               <i data-lucide="layers" class="w-3.5 h-3.5"></i>
@@ -880,24 +972,17 @@
             </button>
             <button type="button" id="btnDownloadAnnotatedChart" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-300 text-[11px] font-extrabold flex items-center gap-1 cursor-pointer">
               <i data-lucide="download" class="w-3.5 h-3.5"></i>
-              <span>រក្សាទុករូបភាព Signal</span>
+              <span>រក្សាទុក</span>
             </button>
           </div>
         </div>
-
         <div class="relative w-full flex items-center justify-center bg-[#040812] rounded-xl overflow-hidden border border-slate-800/90">
-          <canvas id="annotatedChartCanvas" class="w-full max-h-[420px] object-contain"></canvas>
+          <canvas id="annotatedChartCanvas" class="w-full max-h-[400px] object-contain"></canvas>
           <div id="crtFxLayer" class="crt-fx hidden" aria-hidden="true"><i class="crt-lines"></i><i class="crt-beam"></i><b class="tl"></b><b class="tr"></b><b class="bl"></b><b class="br"></b></div>
         </div>
-
-        <div class="flex flex-wrap items-center justify-between gap-2 mt-2.5 text-[11px] font-bold text-slate-300">
-          <div class="flex items-center gap-3 flex-wrap">
-            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#38bdf8] inline-block"></span>Perfect Entry (C.E.)</span>
-            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#4ade80] inline-block"></span>Take Profit (TP1 / TP2)</span>
-            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#fb7185] inline-block"></span>Stop Loss (SL)</span>
-            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#fbbf24] inline-block"></span>HSL+ISL / QMX 'X' Point</span>
-          </div>
-          <span id="annotatedChartStatusText" class="text-cyan-300 font-mono text-[10px]">● EXACT Y-AXIS CALIBRATED</span>
+        <div class="flex flex-wrap items-center justify-between gap-2 mt-2 text-[11px] font-bold text-slate-400">
+          <span>● Entry · TP · SL · SNR</span>
+          <span id="annotatedChartStatusText" class="text-cyan-300 font-mono text-[10px]">● CALIBRATED</span>
         </div>
       </div>
 
@@ -927,343 +1012,189 @@
         </div>
       </div>
 
-      <!-- SCALPING PERFECT ENTRY • HIGH QUALITY JOIN TRADE PANEL + 3-TIER PERFECT ENTRY MATRIX -->
-      <div id="scalpPerfectEntryBox" class="scalp-perfect-entry-shell rounded-2xl p-4 mb-4">
-        <div class="flex items-center justify-between flex-wrap gap-2 pb-2.5 border-b border-cyan-500/30">
-          <div class="flex items-center gap-2">
-            <span class="w-7 h-7 rounded-lg bg-cyan-400/20 border border-cyan-300/50 flex items-center justify-center text-[#18ffff]">
-              <i data-lucide="crosshair" class="w-4 h-4"></i>
-            </span>
-            <div>
-              <div class="text-xs sm:text-sm font-extrabold text-white flex items-center gap-2 flex-wrap">
-                <span>🎯 PERFECT ENTRY 3-TIER MATRIX • JOIN TRADE NOW</span>
-                <span id="scalpQualityScoreBadge" class="px-2 py-0.5 rounded-full bg-emerald-500/25 border border-emerald-400/60 text-emerald-300 text-[10px] font-extrabold">
-                  ★ 96.8% HIGH QUALITY
-                </span>
-              </div>
-              <p id="scalpExecutionNote" class="text-[11px] text-cyan-200/90 mt-0.5">
-                តំបន់ចូលដ៏ល្អឥតខ្ចោះ (HSL+ISL Yellow Zone + #Flipped_SNR + 50% C.E. + QMX Confluence) — ហានិភ័យទាបបំផុត!
-              </p>
+      <!-- STRUCTURED ANALYSIS BOX (ការវិភាគ Por - SNR) -->
+      <div class="ksnr-analysis-box">
+        <div class="ksnr-analysis-head">
+          <i data-lucide="line-chart" class="w-4 h-4 text-sky-400"></i>
+          <span>ការវិភាគ Por - SNR</span>
+        </div>
+
+        <div class="ksnr-analysis-item">
+          <div class="ksnr-icon-circle"><i data-lucide="compass" class="w-4 h-4"></i></div>
+          <div class="min-w-0 flex-1">
+            <div class="ksnr-item-label"><span>HTF BIAS</span><span id="ksnrBiasTag" class="text-amber-400"></span></div>
+            <div id="ksnrBiasMain" class="ksnr-item-main">-</div>
+          </div>
+        </div>
+
+        <div class="ksnr-analysis-item">
+          <div class="ksnr-icon-circle"><i data-lucide="target" class="w-4 h-4"></i></div>
+          <div class="min-w-0 flex-1">
+            <div class="ksnr-item-label">KEY ZONE (SNR)</div>
+            <div id="ksnrKeyZoneMain" class="ksnr-item-main">-</div>
+            <div id="ksnrKeyZoneSub" class="ksnr-item-sub">Fresh (មិនទាន់ប្រើ)</div>
+          </div>
+        </div>
+
+        <div class="ksnr-analysis-item">
+          <div class="ksnr-icon-circle"><i data-lucide="ruler" class="w-4 h-4"></i></div>
+          <div class="min-w-0 flex-1">
+            <div class="ksnr-item-label">KEY LEVEL</div>
+            <div id="ksnrKeyLevelMain" class="ksnr-item-main space-y-0.5">-</div>
+          </div>
+        </div>
+
+        <div class="ksnr-analysis-item">
+          <div class="ksnr-icon-circle"><i data-lucide="waves" class="w-4 h-4"></i></div>
+          <div class="min-w-0 flex-1">
+            <div class="ksnr-item-label">LIQUIDITY SWEEP</div>
+            <div id="ksnrSweepMain" class="ksnr-item-main">-</div>
+            <div id="ksnrSweepSub" class="ksnr-item-sub">-</div>
+          </div>
+        </div>
+
+        <div class="ksnr-analysis-item">
+          <div class="ksnr-icon-circle"><i data-lucide="check-circle-2" class="w-4 h-4"></i></div>
+          <div class="min-w-0 flex-1">
+            <div class="ksnr-item-label"><span>CONFIRMATION</span><span id="ksnrConfirmTag" class="text-amber-400"></span></div>
+            <div id="ksnrConfirmMain" class="ksnr-item-main">-</div>
+          </div>
+        </div>
+
+        <div class="ksnr-analysis-item">
+          <div class="ksnr-icon-circle"><i data-lucide="git-branch" class="w-4 h-4"></i></div>
+          <div class="min-w-0 flex-1">
+            <div class="ksnr-item-label"><span>MODEL ENTRY</span><span id="ksnrModelTag" class="text-amber-400"></span></div>
+            <div id="ksnrModelMain" class="ksnr-item-main">-</div>
+          </div>
+        </div>
+
+        <div class="ksnr-analysis-item">
+          <div class="ksnr-icon-circle"><i data-lucide="layers" class="w-4 h-4"></i></div>
+          <div class="min-w-0 flex-1">
+            <div class="ksnr-item-label"><span>PD ARRAY</span><span id="ksnrPdTag" class="text-amber-400"></span></div>
+            <div id="ksnrPdMain" class="ksnr-item-main">-</div>
+            <div id="ksnrPdSub" class="ksnr-item-sub space-y-0.5">-</div>
+          </div>
+        </div>
+
+        <div class="ksnr-analysis-item">
+          <div class="ksnr-icon-circle"><i data-lucide="clock" class="w-4 h-4"></i></div>
+          <div class="min-w-0 flex-1">
+            <div class="ksnr-item-label">SESSION · PHASE</div>
+            <div id="ksnrSessionMain" class="ksnr-item-main">-</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SAFETY CHECK BOX (ពិនិត្យសុវត្ថិភាព) -->
+      <div id="ksnrSafetyBox" class="ksnr-safety-box">
+        <div class="flex items-center gap-2 font-extrabold text-sm mb-2">
+          <span id="ksnrSafetyDot" class="w-2.5 h-2.5 rounded-full bg-rose-400 inline-block"></span>
+          <span id="ksnrSafetyTitle" class="text-rose-300">ពិនិត្យសុវត្ថិភាព · ហានិភ័យខ្ពស់</span>
+        </div>
+        <div id="ksnrSafetyList" class="space-y-1.5 text-xs sm:text-sm text-amber-200/95 leading-relaxed"></div>
+      </div>
+
+      <!-- COLLAPSIBLE CONFLUENCE CHECKLIST -->
+      <details id="ksnrChecklistDetails" class="mb-3.5 rounded-2xl bg-[#0c1322] border border-slate-800 px-3.5 py-2.5 text-xs">
+        <summary class="cursor-pointer font-extrabold text-sky-300 flex items-center justify-between list-none">
+          <span id="ksnrChecklistSummary">▸ Confluence Checklist · 9/10</span>
+          <span class="text-[10px] text-slate-500">ចុចដើម្បីមើល</span>
+        </summary>
+        <div id="ksnrChecklistBody" class="mt-2.5 pt-2.5 border-t border-slate-800 space-y-1.5 text-slate-300"></div>
+      </details>
+
+      <!-- COLLAPSIBLE ADVANCED 3-TIER / 4.11 / MSNR DETAILS (preserves all legacy IDs) -->
+      <details id="ksnrAdvancedDetails" class="mb-4 rounded-2xl bg-[#0c1322] border border-slate-800 px-3.5 py-2.5 text-xs">
+        <summary class="cursor-pointer font-bold text-slate-400 flex items-center justify-between list-none">
+          <span>▸ 3-Tier Perfect Entry &amp; Pro Strategy Matrix (4.11 / MSNR / ICT)</span>
+          <span class="text-[10px] text-slate-500">ចុចបើក</span>
+        </summary>
+        <div class="mt-3 space-y-3">
+          <div id="rSbBanner" class="p-2.5 rounded-xl bg-slate-800/60 border border-slate-700 text-xs font-semibold flex items-center gap-2"></div>
+          <div id="rFlipBanner" class="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-300 font-semibold flex items-center gap-2">
+            <span>⏰</span><span id="rFlipText"></span>
+          </div>
+
+          <div id="scalpPerfectEntryBox" class="rounded-xl p-3 bg-slate-900/80 border border-cyan-500/30 space-y-2">
+            <div class="flex items-center justify-between flex-wrap gap-1">
+              <span id="scalpQualityScoreBadge" class="text-emerald-300 font-extrabold text-[11px]"></span>
+              <span id="scalpJoinStatusBadge" class="text-[10px] font-extrabold"></span>
             </div>
-          </div>
-          <span id="scalpJoinStatusBadge" class="px-2.5 py-1 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-[11px] tracking-wide uppercase shadow-[0_0_15px_rgba(16,185,129,0.5)]">
-            🚀 JOIN TRADE READY
-          </span>
-        </div>
-
-        <!-- 3-Tier Perfect Entry Cards -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 my-3 text-xs">
-          <div class="tier-entry-card p-3">
-            <div class="flex items-center justify-between">
-              <span class="text-[10px] font-extrabold text-cyan-300 uppercase">⚡ Tier 1: IOFED / Direct / MISS</span>
-              <span class="px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-200 text-[9px] font-bold">Aggressive</span>
+            <p id="scalpExecutionNote" class="text-[11px] text-slate-300"></p>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div class="p-2 rounded-lg bg-slate-950/80 border border-slate-800"><div class="text-[10px] text-cyan-300 font-bold">Tier 1 (IOFED)</div><div id="tier1IofedPrice" class="font-mono font-extrabold text-white"></div><div id="tier1IofedNote" class="text-[10px] text-slate-400"></div></div>
+              <div class="p-2 rounded-lg bg-slate-950/80 border border-emerald-500/40"><div class="text-[10px] text-emerald-300 font-bold">Tier 2 (50% C.E.)</div><div id="tier2SniperCePrice" class="font-mono font-extrabold text-cyan-300"></div><div id="tier2SniperCeNote" class="text-[10px] text-slate-400"></div></div>
+              <div class="p-2 rounded-lg bg-slate-950/80 border border-slate-800"><div class="text-[10px] text-amber-300 font-bold">Tier 3 (GCE)</div><div id="tier3GoldenPrice" class="font-mono font-extrabold text-amber-300"></div><div id="tier3GoldenNote" class="text-[10px] text-slate-400"></div></div>
             </div>
-            <div id="tier1IofedPrice" class="font-mono font-extrabold text-white text-sm sm:text-base mt-1">3996.8</div>
-            <div id="tier1IofedNote" class="text-[10px] text-slate-400 mt-0.5">គែមដំបូងនៃ FVG / Yellow Zone / Direct Entry</div>
+            <div class="hidden"><span id="scalpPerfectZoneText"></span><span id="scalpLotAdviceText"></span><span id="scalpQuickTargetText"></span></div>
+            <button type="button" id="btnJoinTradeNow" class="join-trade-pulse-btn w-full py-2.5 px-3 rounded-xl text-slate-950 font-extrabold text-xs flex items-center justify-center gap-1.5 cursor-pointer">
+              <i data-lucide="rocket" class="w-4 h-4"></i><span>🚀 JOIN TRADE NOW (Copy 3-Tier)</span>
+            </button>
           </div>
 
-          <div class="tier-entry-card sniper-ce-highlight p-3">
-            <div class="flex items-center justify-between">
-              <span class="text-[10px] font-extrabold text-emerald-300 uppercase">🎯 Tier 2: Sniper 50% C.E. / QMX</span>
-              <span class="px-1.5 py-0.5 rounded bg-emerald-500 text-slate-950 text-[9px] font-extrabold">BEST ENTRY</span>
-            </div>
-            <div id="tier2SniperCePrice" class="font-mono font-extrabold text-[#18ffff] text-sm sm:text-base mt-1">3996.5</div>
-            <div id="tier2SniperCeNote" class="text-[10px] text-emerald-200/90 mt-0.5">50% Equilibrium / ACCURATE / #Doji_SNR</div>
+          <div id="rSecret411RareBox" class="p-3 rounded-xl bg-slate-900/70 border border-slate-800 space-y-1 text-[11px]">
+            <div id="r411ZikirBadge" class="font-extrabold text-yellow-300"></div>
+            <div id="r411HslIslZone" class="text-slate-300"></div>
+            <div id="r411EngulfPullback" class="text-emerald-300"></div>
+            <div id="rRareFlippedSnr" class="text-sky-300"></div>
+            <div id="rRareDojiGapLimits" class="text-purple-300"></div>
           </div>
 
-          <div class="tier-entry-card p-3">
-            <div class="flex items-center justify-between">
-              <span class="text-[10px] font-extrabold text-amber-300 uppercase">👑 Tier 3: GCE Confirm / DEEP</span>
-              <span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-200 text-[9px] font-bold">Safe Close</span>
-            </div>
-            <div id="tier3GoldenPrice" class="font-mono font-extrabold text-amber-300 text-sm sm:text-base mt-1">3997.1</div>
-            <div id="tier3GoldenNote" class="text-[10px] text-slate-400 mt-0.5">រង់ចាំទៀន Engulfing (GCE) / DEEP Pullback</div>
+          <div class="p-3.5 rounded-xl bg-slate-900/70 border border-slate-800 space-y-1 text-[11px]">
+            <div id="rMsnrStorylineBadge" class="font-extrabold text-purple-300"></div>
+            <div id="rMsnrLevelType" class="text-slate-300"></div>
+            <div id="rMsnrTrendlineX" class="text-cyan-300"></div>
+            <div id="rMsnrEngulfingGce" class="text-amber-300"></div>
+            <div id="rIctAmdCycle" class="text-rose-300"></div>
+          </div>
+
+          <div id="rConfluence" class="space-y-1 text-[11px] text-slate-300"></div>
+
+          <!-- Hidden legacy sync anchors -->
+          <div class="hidden">
+            <span id="hpSetupTitleText"></span>
+            <div id="hpActionBanner"><i id="hpActionBannerIcon"></i><span id="hpActionBannerText"></span></div>
+            <div id="hpEntryPriceCard"><span id="hpEntryBoxLabel"></span></div>
+            <span id="rPair"></span><span id="rTimeframe"></span><span id="rTradeStyleBadge"></span><span id="rSetupGradeBadge"></span>
+            <span id="rTrend"></span><span id="rCur"></span><div id="rAction"></div>
+            <span id="rEntry"></span><span id="rSl"></span><span id="rTp1"></span><span id="rTp2"></span>
+            <span id="rPdZoneBadge"></span><span id="rIctFib50"></span><span id="rIctBsl"></span><span id="rIctIrlFvg"></span><span id="rIctSsl"></span>
+            <span id="rConfSweepText"></span><span id="rConfSmtText"></span><span id="rConfDispText"></span>
+            <span id="rRes"></span><span id="rSup"></span>
           </div>
         </div>
+      </details>
 
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-3 text-xs">
-          <div class="p-2.5 rounded-xl bg-slate-950/80 border border-cyan-400/40">
-            <div class="text-[10px] font-bold text-cyan-300 uppercase">🎯 Perfect Sniper Zone</div>
-            <div id="scalpPerfectZoneText" class="font-mono font-extrabold text-white text-sm mt-0.5">3996.2 – 3996.8</div>
-          </div>
-          <div class="p-2.5 rounded-xl bg-slate-950/80 border border-amber-400/40">
-            <div class="text-[10px] font-bold text-amber-300 uppercase">⚡ Recommended Lot / Risk</div>
-            <div id="scalpLotAdviceText" class="font-mono font-extrabold text-amber-300 text-sm mt-0.5">1.0% Risk (Tight SL)</div>
-          </div>
-          <div class="p-2.5 rounded-xl bg-slate-950/80 border border-emerald-400/40">
-            <div class="text-[10px] font-bold text-emerald-300 uppercase">💰 Breakeven &amp; Target Rule</div>
-            <div id="scalpQuickTargetText" class="font-mono font-extrabold text-emerald-300 text-sm mt-0.5">TP1 Lock + Move SL to BE</div>
-          </div>
-        </div>
-
-        <button type="button" id="btnJoinTradeNow" class="join-trade-pulse-btn w-full py-3 px-4 rounded-xl text-slate-950 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition-transform active:scale-95 cursor-pointer">
-          <i data-lucide="rocket" class="w-4 h-4"></i>
-          <span>🚀 JOIN TRADE NOW (ចម្លង 3-Tier Perfect Entry យកទៅដាក់ក្នុង MT4/MT5)</span>
-        </button>
+      <!-- INVALIDATION RULE & TIMESTAMP WARNING -->
+      <div class="space-y-2 text-xs leading-relaxed mb-4">
+        <p class="text-slate-400">
+          ការវិភាគនេះជាការណែនាំតាមយុទ្ធសាស្ត្រ មិនមែនជាការធានា — ទីផ្សារអាចខុសបានជានិច្ច សូមគ្រប់គ្រងហានិភ័យ។
+        </p>
+        <p id="ksnrInvalidationLine" class="font-bold text-rose-400">
+          🔴 បើ Candle បិទលើ - ដោយ Body → Setup ខូច កុំរក្សា
+        </p>
+        <p id="ksnrEntryTimeWarn" class="text-amber-300/90">
+          Entry គិតតម្លៃនៅម៉ោង --:--។ បើតម្លៃរត់ឆ្ងាយពី Entry ហួសពាក់កណ្តាលនៃ SL ហើយ កុំដេញចូល ចាំ Signal ថ្មី។
+        </p>
       </div>
 
-      <!-- Large Centered ENTRY BUY NOW / ENTRY SELL NOW Price Box -->
-      <div id="hpEntryPriceCard" class="hp-entry-box w-full py-5 px-4 rounded-2xl text-center mb-3.5">
-        <div class="flex items-center justify-center gap-2 text-xs sm:text-sm font-extrabold tracking-wider text-slate-300 uppercase mb-1">
-          <span class="w-2.5 h-2.5 rounded-full bg-sky-400 inline-block shadow-[0_0_10px_#38bdf8]"></span>
-          <span id="hpEntryBoxLabel">ENTRY BUY NOW</span>
-        </div>
-        <div id="hpEntryBigPrice" class="hp-entry-price text-3xl sm:text-5xl font-extrabold tracking-tight">
-          3996.5
-        </div>
-      </div>
-
-      <!-- 2-Column Grid: TAKE PROFIT (TP) & STOP LOSS (SL) -->
-      <div class="grid grid-cols-2 gap-3.5 mb-4">
-        <div class="hp-tp-box py-4 px-3 sm:px-4 rounded-2xl text-center">
-          <div class="flex items-center justify-center gap-1.5 text-[11px] sm:text-xs font-extrabold text-emerald-400 uppercase tracking-wider mb-1">
-            <i data-lucide="target" class="w-3.5 h-3.5"></i>
-            <span>TAKE PROFIT (TP)</span>
-          </div>
-          <div id="hpTpBigPrice" class="hp-tp-price text-2xl sm:text-3xl font-extrabold tracking-tight">
-            4010
-          </div>
-        </div>
-
-        <div class="hp-sl-box py-4 px-3 sm:px-4 rounded-2xl text-center">
-          <div class="flex items-center justify-center gap-1.5 text-[11px] sm:text-xs font-extrabold text-rose-400 uppercase tracking-wider mb-1">
-            <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i>
-            <span>STOP LOSS (SL)</span>
-          </div>
-          <div id="hpSlBigPrice" class="hp-sl-price text-2xl sm:text-3xl font-extrabold tracking-tight">
-            3990
-          </div>
-        </div>
-      </div>
-
-      <!-- Analysis Summary Paragraph Box ("ការវិភាគលម្អិត:") -->
-      <div class="hp-reason-box p-4 rounded-2xl text-xs sm:text-sm leading-relaxed text-slate-200 mb-5">
-        <span class="font-extrabold text-amber-400 underline mr-1.5">ការវិភាគលម្អិត:</span>
-        <span id="hpAnalysisSummaryText">
-          ទីផ្សារមានទំនោរកើនឡើងបន្ទាប់ពីតម្លៃបានប៉ះតំបន់ Support សំខាន់។ Entry ត្រូវបានកំណត់នៅចំណុចបច្ចុប្បន្ន ដើម្បីចូលតាមទិសដៅកើនឡើង។ TP នៅក្បែរតំបន់ខ្ពស់ចាស់ និង SL នៅក្រោមតំបន់ទាបចុងក្រោយ ដើម្បីការពារហានិភ័យ។
-        </span>
-      </div>
-
-      <!-- 6B. DETAILED ICT, MALAYSIAN SNR, 4.11 & RARE #FLIPPED_SNR BREAKDOWN -->
-      <div class="flex flex-wrap items-center justify-between gap-2 pt-3 pb-4 border-t border-b border-slate-800/90">
-        <div class="flex items-center gap-2.5">
-          <div class="p-2 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-400">
-            <i data-lucide="zap" class="w-5 h-5"></i>
-          </div>
-          <div>
-            <div class="flex items-center gap-2 flex-wrap">
-              <h3 class="font-bold text-white text-base sm:text-lg">
-                <span id="rPair"></span> <span id="rTimeframe" class="text-xs font-normal text-slate-400"></span>
-              </h3>
-              <span id="rTradeStyleBadge" class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-cyan-500/20 border border-cyan-400/50 text-cyan-300">
-                ⚡ SCALPING PERFECT ENTRY
-              </span>
-              <span id="rSetupGradeBadge" class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/20 border border-emerald-400/50 text-emerald-300">
-                🏆 A+ HIGH QUALITY
-              </span>
-            </div>
-            <p class="text-xs text-slate-400 mt-0.5">និន្នាការទីផ្សារ៖ <span id="rTrend" class="text-cyan-300"></span> | តម្លៃបច្ចុប្បន្ន៖ <span id="rCur" class="text-amber-300"></span></p>
-          </div>
-        </div>
-        <div id="rAction" class="px-4 py-1.5 rounded-xl font-bold text-sm flex items-center gap-1.5">
-          <i data-lucide="trending-up"></i>
-          <span>BUY SIGNAL</span>
-        </div>
-      </div>
-
-      <!-- Quick Switch 7 Trade Styles inside Result Card -->
-      <div class="mt-3 flex items-center justify-between flex-wrap gap-2 p-2.5 rounded-xl bg-[#0b1220] border border-slate-800 text-xs">
-        <span class="text-slate-300 font-bold">🔄 ប្តូរយុទ្ធសាស្ត្រលើរូបភាពនេះភ្លាមៗ (7 Pro Modes)៖</span>
-        <div class="flex items-center gap-1.5 flex-wrap">
-          <button type="button" id="btnResSwitchScalp" class="px-2.5 py-1 rounded-lg bg-cyan-500/20 border border-cyan-400/50 text-cyan-300 font-extrabold cursor-pointer hover:brightness-110">
-            ⚡ Scalp Perfect
-          </button>
-          <button type="button" id="btnResSwitchSwing" class="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400/50 text-amber-300 font-extrabold cursor-pointer hover:brightness-110">
-            🌊 Swing
-          </button>
-          <button type="button" id="btnResSwitchAPlus" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-extrabold cursor-pointer hover:brightness-110">
-            🏆 A+ ICT
-          </button>
-          <button type="button" id="btnResSwitchMsnr" class="px-2.5 py-1 rounded-lg bg-purple-500/20 border border-purple-400/50 text-purple-300 font-extrabold cursor-pointer hover:brightness-110">
-            👑 MSNR Emperor
-          </button>
-          <button type="button" id="btnResSwitchAmd" class="px-2.5 py-1 rounded-lg bg-rose-500/20 border border-rose-400/50 text-rose-300 font-extrabold cursor-pointer hover:brightness-110">
-            🔥 ICT AMD
-          </button>
-          <button type="button" id="btnResSwitch411" class="px-2.5 py-1 rounded-lg bg-yellow-500/20 border border-yellow-400/50 text-yellow-300 font-extrabold cursor-pointer hover:brightness-110">
-            🕵️‍♂️ Secret 4.11
-          </button>
-          <button type="button" id="btnResSwitchRareFlip" class="px-2.5 py-1 rounded-lg bg-sky-500/20 border border-sky-400/50 text-sky-300 font-extrabold cursor-pointer hover:brightness-110">
-            💎 Rare #Flipped_SNR
-          </button>
-          <button type="button" id="btnResSwitchCrt" class="px-2.5 py-1 rounded-lg bg-lime-400/20 border border-lime-300/50 text-lime-200 font-extrabold cursor-pointer hover:brightness-110">
-            🕯️ CRT
-          </button>
-        </div>
-      </div>
-
-      <div id="rSbBanner" class="mt-3 p-3 rounded-xl bg-slate-800/60 border border-slate-600 text-xs sm:text-sm text-slate-200 font-semibold flex items-center gap-2"></div>
-
-      <div id="rFlipBanner" class="mt-3 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs sm:text-sm text-amber-300 font-semibold flex items-center gap-2">
-        <span>⏰</span>
-        <span id="rFlipText">KEY Por - SNR FLOW: ចាក់ KEY BUY = NEW BUY</span>
-      </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 my-4">
-        <div class="p-3.5 rounded-xl bg-slate-900/90 border border-amber-500/30 flex items-center justify-between">
-          <span class="text-xs sm:text-sm text-slate-400 flex items-center gap-2"><i data-lucide="target" class="w-4 h-4 text-amber-400"></i>🎯 Entry (Perfect Zone):</span>
-          <span id="rEntry" class="font-bold text-amber-300 text-sm sm:text-base"></span>
-        </div>
-        <div class="p-3.5 rounded-xl bg-slate-900/90 border border-rose-500/30 flex items-center justify-between">
-          <span class="text-xs sm:text-sm text-slate-400 flex items-center gap-2"><i data-lucide="octagon-alert" class="w-4 h-4 text-rose-400"></i>🛑 SL (Beyond Sweep / UL-LL):</span>
-          <span id="rSl" class="font-bold text-rose-400 text-sm sm:text-base"></span>
-        </div>
-        <div class="p-3.5 rounded-xl bg-slate-900/90 border border-emerald-500/30 flex items-center justify-between">
-          <span class="text-xs sm:text-sm text-slate-400 flex items-center gap-2"><i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>💰 TP 1 (1-TF Roadblock / IRL):</span>
-          <span id="rTp1" class="font-bold text-emerald-300 text-sm sm:text-base"></span>
-        </div>
-        <div class="p-3.5 rounded-xl bg-slate-900/90 border border-emerald-500/30 flex items-center justify-between">
-          <span class="text-xs sm:text-sm text-slate-400 flex items-center gap-2"><i data-lucide="award" class="w-4 h-4 text-emerald-400"></i>💰 TP 2 (External ERL / Fresh SNR):</span>
-          <span id="rTp2" class="font-bold text-emerald-300 text-sm sm:text-base"></span>
-        </div>
-      </div>
-
-      <!-- ICT DEALING RANGE (PREMIUM / 0.5 EQUILIBRIUM / DISCOUNT) & LIQUIDITY MAP -->
-      <div class="p-3.5 rounded-2xl bg-[#0b1220] border border-emerald-500/35 text-xs sm:text-sm mb-4 space-y-2.5">
-        <div class="flex items-center justify-between flex-wrap gap-2">
-          <span class="font-extrabold text-emerald-300 flex items-center gap-1.5">
-            <i data-lucide="magnet" class="w-4 h-4 text-cyan-400"></i>
-            <span>🧲 ICT Liquidity Map (ERL / IRL) &amp; Dealing Range៖</span>
-          </span>
-          <span id="rPdZoneBadge" class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/20 border border-emerald-400/50 text-emerald-300">
-            🟢 DISCOUNT ZONE (&lt; 0.5 FIB)
-          </span>
-        </div>
-
-        <div class="ict-dealing-bar my-1.5"></div>
-        <div class="flex justify-between text-[10px] font-bold text-slate-400">
-          <span class="text-emerald-300">0.0 Discount (SSL / BUY ZONE)</span>
-          <span class="text-white">0.5 Equilibrium: <strong id="rIctFib50" class="text-amber-300">-</strong></span>
-          <span class="text-rose-300">1.0 Premium (BSL / SELL ZONE)</span>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 text-xs">
-          <div class="p-2.5 rounded-xl bg-slate-900/90 border border-cyan-500/30">
-            <div class="text-[10px] font-bold text-cyan-300 uppercase">🔼 Buy-Side LQ (BSL / ERL)</div>
-            <div id="rIctBsl" class="font-mono font-extrabold text-white mt-0.5">-</div>
-          </div>
-          <div class="p-2.5 rounded-xl bg-slate-900/90 border border-amber-500/30">
-            <div class="text-[10px] font-bold text-amber-300 uppercase">🎯 Internal LQ (IRL - FVG / OB)</div>
-            <div id="rIctIrlFvg" class="font-mono font-extrabold text-amber-300 mt-0.5">-</div>
-          </div>
-          <div class="p-2.5 rounded-xl bg-slate-900/90 border border-rose-500/30">
-            <div class="text-[10px] font-bold text-rose-300 uppercase">🔽 Sell-Side LQ (SSL / ERL)</div>
-            <div id="rIctSsl" class="font-mono font-extrabold text-white mt-0.5">-</div>
-          </div>
-        </div>
-
-        <!-- Top 3 A+ Setup Confluences Status Pills -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1.5 text-[11px]">
-          <div class="px-2.5 py-2 rounded-xl bg-emerald-950/40 border border-emerald-500/40 text-emerald-200 font-bold flex items-center gap-1.5">
-            <span>✅</span>
-            <span id="rConfSweepText">#1 HTF Liquidity Sweep</span>
-          </div>
-          <div class="px-2.5 py-2 rounded-xl bg-cyan-950/40 border border-cyan-500/40 text-cyan-200 font-bold flex items-center gap-1.5">
-            <span>✅</span>
-            <span id="rConfSmtText">#2 SMT Divergence</span>
-          </div>
-          <div class="px-2.5 py-2 rounded-xl bg-amber-950/40 border border-amber-500/40 text-amber-200 font-bold flex items-center gap-1.5">
-            <span>✅</span>
-            <span id="rConfDispText">#3 Displacement + FVG</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- MALAYSIAN SNR EMPEROR & ICT AMD INSTITUTIONAL STRATEGY MATRIX -->
-      <div class="p-3.5 rounded-2xl bg-[#0b1220] border border-purple-500/35 text-xs sm:text-sm mb-4 space-y-2.5">
-        <div class="flex items-center justify-between flex-wrap gap-2">
-          <span class="font-extrabold text-purple-300 flex items-center gap-1.5">
-            <i data-lucide="crown" class="w-4 h-4 text-amber-400"></i>
-            <span>👑 Malaysian SNR Emperor (QMX + MISS + GCE) &amp; 🔥 ICT AMD Matrix៖</span>
-          </span>
-          <span id="rMsnrStorylineBadge" class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-purple-500/20 border border-purple-400/50 text-purple-200">
-            📐 STORYLINE + QMX CONFIRMED
-          </span>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1 text-xs">
-          <div class="p-2.5 rounded-xl bg-slate-900/90 border border-purple-500/30">
-            <div class="text-[10px] font-bold text-purple-300 uppercase">👑 MSNR Level &amp; Shadow Touch + MISS</div>
-            <div id="rMsnrLevelType" class="font-extrabold text-white mt-0.5">Fresh V-Support + Gap SNR (3 Missed Candles)</div>
-          </div>
-          <div class="p-2.5 rounded-xl bg-slate-900/90 border border-cyan-500/30">
-            <div class="text-[10px] font-bold text-cyan-300 uppercase">✖️ Trendline 'X' Factor (QMX Marriage)</div>
-            <div id="rMsnrTrendlineX" class="font-extrabold text-cyan-200 mt-0.5">QML + Point #3 Trendline Intersection</div>
-          </div>
-          <div class="p-2.5 rounded-xl bg-slate-900/90 border border-amber-500/30">
-            <div class="text-[10px] font-bold text-amber-300 uppercase">✨ Engulfing Zone (PEZ / FEZ) &amp; GCE</div>
-            <div id="rMsnrEngulfingGce" class="font-extrabold text-amber-200 mt-0.5">EG-to-EG Retest + Golden Confirmation Entry</div>
-          </div>
-          <div class="p-2.5 rounded-xl bg-slate-900/90 border border-rose-500/30">
-            <div class="text-[10px] font-bold text-rose-300 uppercase">🔥 ICT AMD Cycle &amp; Algo / Breaker Block</div>
-            <div id="rIctAmdCycle" class="font-extrabold text-rose-200 mt-0.5">Asia Build-Up → London Sweep → NY Distribution</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- SECRET OF 4.11 (HSL + ISL + ZIKIR) & RARE #FLIPPED_SNR / #DOJI_SNR MATRIX -->
-      <div id="rSecret411RareBox" class="p-3.5 rounded-2xl bg-[#0b1220] border border-yellow-500/35 text-xs sm:text-sm mb-4 space-y-2.5">
-        <div class="flex items-center justify-between flex-wrap gap-2">
-          <span class="font-extrabold text-yellow-300 flex items-center gap-1.5">
-            <i data-lucide="compass" class="w-4 h-4 text-sky-400"></i>
-            <span>🕵️‍♂️ Secret of 4.11 (HSL + ISL + Zikir) &amp; 💎 Rare #Flipped_SNR / #Doji_SNR៖</span>
-          </span>
-          <span id="r411ZikirBadge" class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-yellow-500/20 border border-yellow-400/50 text-yellow-200">
-            🌙 ZIKIR FRESH ZONE (2x BO CONFIRMED)
-          </span>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1 text-xs">
-          <div class="p-2.5 rounded-xl bg-slate-900/90 border border-yellow-500/30">
-            <div class="text-[10px] font-bold text-yellow-300 uppercase">🌙 4.11 Night Market (HSL) + Breakout (ISL)</div>
-            <div id="r411HslIslZone" class="font-extrabold text-white mt-0.5">HSL Cluster + ISL 2x Breakout (Full Body + Wick Yellow Zone)</div>
-          </div>
-          <div class="p-2.5 rounded-xl bg-slate-900/90 border border-emerald-500/30">
-            <div class="text-[10px] font-bold text-emerald-300 uppercase">🔥 4.11 5-Type Engulfing &amp; Pullback Behavior</div>
-            <div id="r411EngulfPullback" class="font-extrabold text-emerald-200 mt-0.5">Dominant / Hidden MTF Engulf • ACCURATE Pullback</div>
-          </div>
-          <div class="p-2.5 rounded-xl bg-slate-900/90 border border-sky-500/30">
-            <div class="text-[10px] font-bold text-sky-300 uppercase">💎 Rare #Flipped_SNR (FLIPZONE) &amp; Gap Overtake</div>
-            <div id="rRareFlippedSnr" class="font-extrabold text-sky-200 mt-0.5">Momentum Flipping Candle (Gap Overtake A-B-C Cycle)</div>
-          </div>
-          <div class="p-2.5 rounded-xl bg-slate-900/90 border border-purple-500/30">
-            <div class="text-[10px] font-bold text-purple-300 uppercase">✨ #Doji_SNR &amp; #GAP_SNR Limits (UL / LL)</div>
-            <div id="rRareDojiGapLimits" class="font-extrabold text-purple-200 mt-0.5">#Doji_SNR + Internal Gap Roadblocks (UL / LL Protected)</div>
-          </div>
-        </div>
-      </div>
-
-      <div class="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800 text-xs sm:text-sm mb-4 space-y-1.5">
-        <div class="font-semibold text-slate-300 mb-1">🧱 តំបន់ KEY Por - SNR សំខាន់ៗនៅលើ Chart៖</div>
-        <div class="flex justify-between text-slate-400"><span>• KEY Resistance (SELL ZONE / BSL / 'A' SNR):</span><span id="rRes" class="text-rose-300 font-medium"></span></div>
-        <div class="flex justify-between text-slate-400"><span>• KEY Support (BUY ZONE / SSL / 'V' SNR):</span><span id="rSup" class="text-emerald-300 font-medium"></span></div>
-      </div>
-
-      <div class="space-y-1.5 text-xs sm:text-sm text-slate-300 mb-5">
-        <div class="font-semibold text-cyan-300">💡 មូលហេតុបច្ចេកទេស (Secret 4.11 • Rare #Flipped_SNR • ICT SMC • Malaysian SNR Confluence)៖</div>
-        <div id="rConfluence" class="space-y-1"></div>
-      </div>
-
-      <button id="btnCopySignal" class="w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 font-semibold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer">
+      <!-- COPY SIGNAL BUTTON -->
+      <button id="btnCopySignal" class="w-full py-3.5 rounded-2xl font-extrabold text-sm flex items-center justify-center gap-2 transition-all cursor-pointer">
         <i data-lucide="copy" class="w-4 h-4"></i>
-        <span>ចម្លង Signal យកទៅផុស (Copy Signal)</span>
+        <span>Copy Signal</span>
       </button>
 
-      <!-- Button to Scroll/Focus After-Scan History Lobby -->
-      <button id="btnResultToLobby" type="button" class="w-full mt-2.5 py-3 rounded-xl bg-[#131d35] hover:bg-[#1a2847] border border-purple-400/45 text-purple-300 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer">
+      <!-- OPEN HISTORY LOBBY BUTTON -->
+      <button id="btnResultToLobby" type="button" class="w-full mt-2.5 py-3 rounded-2xl bg-[#131d35] hover:bg-[#1a2847] border border-purple-400/45 text-purple-300 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer">
         <i data-lucide="layers" class="w-4 h-4 text-[#18ffff]"></i>
         <span>🏛️ បើកបន្ទប់ប្រវត្តិស្កេន (Open Scan History Lobby)</span>
       </button>
+
+      <p class="text-[11px] text-slate-500 text-center mt-4 leading-relaxed">
+        ការវិភាគដោយ Por - SNR មិនមែនជាការធានាលទ្ធផលទេ — គ្រប់គ្រងហានិភ័យជានិច្ច (ហានិភ័យ ≤ 1–2% ក្នុងមួយ Trade)។ តម្លៃ Entry គឺនៅពេលបង្កើត Signal។
+      </p>
     </div>
 
     <!-- 7. AFTER-SCAN HISTORY LOBBY (WITH UPDATE & SMOOTH DELETE ACTIONS) -->

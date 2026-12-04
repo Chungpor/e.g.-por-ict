@@ -4191,3 +4191,259 @@ renderResult = function () {
 };
 sbRender();
 setInterval(() => { if (!document.hidden) sbRender(); }, 1000);
+// =========================================================
+// 19. MODERN K-SNR / POR-SNR GRAPHIC RESULT CARD ENGINE
+// =========================================================
+function ksnrFmtPrice(val, fallbackDec = 2) {
+  const n = parseNum(val);
+  if (!Number.isFinite(n)) return String(val || '-');
+  const s = String(val || '').replace(/,/g, '').trim();
+  const dot = s.indexOf('.');
+  const dec = dot !== -1 ? Math.min(6, Math.max(0, s.length - dot - 1)) : fallbackDec;
+  if (Math.abs(n) >= 1000) {
+    return n.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  }
+  return n.toFixed(dec);
+}
+
+function getCurrentSessionPhase() {
+  const utcH = new Date().getUTCHours();
+  if (utcH >= 0 && utcH < 7)  return 'Q1 Asia · Accumulation';
+  if (utcH >= 7 && utcH < 12) return 'Q2 London · Manipulation';
+  if (utcH >= 12 && utcH < 17) return 'Q3 New York · Distribution';
+  return 'Q4 NY PM · Continuation / Reversal';
+}
+
+function populateModernResultGraphics(r) {
+  if (!r || !$('ksnrActionBox')) return;
+
+  const isBuy = String(r.action || 'BUY').toUpperCase().includes('BUY');
+  const pairClean = String(r.pair || 'XAUUSD').replace('/', '');
+  const tf = r.timeframe || 'M15';
+  const styleCode = r.tradeStyle || state.tradeStyle || 'SCALPING';
+  const styleShortMap = {
+    SCALPING: 'Scalping', SWING: 'Swing', APLUS_ICT: 'ICT A+',
+    MSNR_EMPEROR: 'MSNR QMX', AMD_MMXM: 'ICT AMD',
+    SECRET_411: 'Secret 4.11', RARE_FLIP_SNR: 'Rare SNR', CRT_CANDLE: 'CRT'
+  };
+  const styleShort = styleShortMap[styleCode] || 'Scalping';
+
+  // 1. Top Action Box
+  const actionBox = $('ksnrActionBox');
+  actionBox.className = `ksnr-action-box ${isBuy ? 'is-buy' : ''}`;
+  if ($('ksnrActionIconWrap')) {
+    $('ksnrActionIconWrap').className = `${isBuy ? 'text-emerald-400' : 'text-rose-400'} shrink-0`;
+    $('ksnrActionIconWrap').innerHTML = `<i data-lucide="${isBuy ? 'trending-up' : 'trending-down'}" class="w-7 h-7"></i>`;
+  }
+  if ($('ksnrActionTitle')) $('ksnrActionTitle').textContent = isBuy ? 'BUY ចូលភ្លាមៗ' : 'SELL ចូលភ្លាមៗ';
+  if ($('ksnrActionSub')) $('ksnrActionSub').textContent = `${pairClean} · ${styleShort} ${tf}`;
+
+  // 2. 3-Column Entry / SL / TP & Exact Deltas
+  const eNum = parseNum(r.entry);
+  const slNum = parseNum(r.sl);
+  const tp1Num = parseNum(r.tp1);
+  const tp2Num = parseNum(r.tp2);
+  const curNum = parseNum(r.currentPrice);
+  const dec = (String(r.entry || '').replace(/,/g, '').split('.')[1] || '').length || 2;
+  const deltaDec = Math.min(5, Math.max(2, dec + (dec <= 2 ? 2 : 0)));
+  const risk = Math.abs(eNum - slNum);
+  const reward1 = Math.abs(tp1Num - eNum);
+  const rr1 = risk > 0 ? reward1 / risk : 2;
+  const slPct = eNum > 0 ? (risk / eNum) * 100 : 0;
+  const driftPct = (eNum > 0 && !isNaN(curNum)) ? (Math.abs(eNum - curNum) / eNum) * 100 : 0;
+
+  if ($('hpEntryBigPrice')) {
+    $('hpEntryBigPrice').className = 'pc-val text-white';
+    $('hpEntryBigPrice').textContent = ksnrFmtPrice(r.entry, dec);
+  }
+  if ($('hpSlBigPrice')) {
+    $('hpSlBigPrice').className = 'pc-val text-rose-400';
+    $('hpSlBigPrice').textContent = ksnrFmtPrice(r.sl, dec);
+  }
+  if ($('hpTpBigPrice')) {
+    $('hpTpBigPrice').className = 'pc-val text-emerald-400';
+    $('hpTpBigPrice').textContent = ksnrFmtPrice(r.tp1 || r.tp2, dec);
+  }
+  if ($('ksnrEntryDelta')) $('ksnrEntryDelta').textContent = 'Market / Limit';
+  if ($('ksnrSlDelta')) $('ksnrSlDelta').textContent = Number.isFinite(risk) ? `-${risk.toFixed(deltaDec)}` : '-';
+  if ($('ksnrTpDelta')) $('ksnrTpDelta').textContent = Number.isFinite(reward1) ? `+${reward1.toFixed(deltaDec)}` : '-';
+
+  const nowHM = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
+  if ($('ksnrPillRr')) $('ksnrPillRr').textContent = `R:R 1:${rr1.toFixed(1).replace(/\.0$/, '')}`;
+  if ($('ksnrPillTp2')) $('ksnrPillTp2').textContent = `TP2 ${ksnrFmtPrice(r.tp2, dec)}`;
+  if ($('ksnrPillTime')) $('ksnrPillTime').textContent = `បង្កើតនៅ ${nowHM}`;
+
+  // 3. 10-Point Confluence Checklist & Grade (A+ / B / C)
+  const trendTxt = String(r.trend || '');
+  const trendBull = /bull|ឡើង/i.test(trendTxt);
+  const trendBear = /bear|ចុះ/i.test(trendTxt);
+  const biasAligned = (trendBull && isBuy) || (trendBear && !isBuy);
+  const ict = r.ictLiquidity || {};
+  const msnr = r.msnrEmperor || {};
+  const s411 = r.secret411Rare || {};
+  const pdAligned = ict.isDiscount !== undefined ? (ict.isDiscount === isBuy) : true;
+
+  const checks = [
+    { ok: biasAligned, label: `HTF Bias ស្របទិសដៅ (${r.trend || '-'})` },
+    { ok: !!(r.snrZones?.support || r.snrZones?.resistance), label: 'ជាប់ Zone SNR Fresh (មិនទាន់ប្រើ)' },
+    { ok: $('chkConfSweep')?.checked !== false, label: 'មាន Liquidity Sweep (BSL / SSL)' },
+    { ok: rr1 >= 1.5, label: `R:R ល្អប្រសើរ (1:${rr1.toFixed(1)})` },
+    { ok: slPct <= 1.5, label: `Stop Loss សមរម្យ (${slPct.toFixed(2)}%)` },
+    { ok: driftPct <= 0.6, label: 'តម្លៃនៅជិតចំណុច Entry (មិនទាន់រត់ឆ្ងាយ)' },
+    { ok: pdAligned, label: `PD Array ស្រប (${isBuy ? 'Discount' : 'Premium'})` },
+    { ok: $('chkConfQmx')?.checked !== false, label: 'Trendline ×2 / QMX ឬ 4.11 Zikir គាំទ្រ' },
+    { ok: $('chkConfDisplacement')?.checked !== false, label: 'FVG / Gap / Displacement គាំទ្រ' },
+    { ok: $('chkConfSmt')?.checked !== false, label: 'Session & SMT Confluence ត្រឹមត្រូវ' }
+  ];
+
+  const score10 = checks.filter((c) => c.ok).length;
+  const grade = score10 >= 8 ? 'A+' : score10 >= 6 ? 'B' : 'C';
+  const gradeKey = grade === 'A+' ? 'a' : grade === 'B' ? 'b' : 'c';
+
+  const orb = $('ksnrGradeOrb');
+  if (orb) orb.className = `ksnr-grade-orb grade-${gradeKey}`;
+  if ($('ksnrGradeLetter')) $('ksnrGradeLetter').textContent = grade;
+
+  if ($('ksnrGradePillA')) $('ksnrGradePillA').className = `ksnr-grade-pill ${gradeKey === 'a' ? 'active-a' : ''}`;
+  if ($('ksnrGradePillB')) $('ksnrGradePillB').className = `ksnr-grade-pill ${gradeKey === 'b' ? 'active-b' : ''}`;
+  if ($('ksnrGradePillC')) $('ksnrGradePillC').className = `ksnr-grade-pill ${gradeKey === 'c' ? 'active-c' : ''}`;
+
+  const statusMeta = {
+    a: { text: 'ល្អ · ឱកាសខ្ពស់', cls: 'text-emerald-400', advice: 'Confirm គ្រប់គ្រាន់តាមយុទ្ធសាស្ត្រ។ អាចចូលតាមផែនការដោយប្រើ Lot ធម្មតា (ហានិភ័យ 1–2%)។' },
+    b: { text: 'មធ្យម · ហានិភ័យមធ្យម', cls: 'text-amber-400', advice: 'Setup មធ្យម មានលក្ខខណ្ឌខ្លះខ្វះ។ គួររង់ចាំ Candle បិទបញ្ជាក់ ហើយប្រើ Lot មធ្យម ឬតូច។' },
+    c: { text: 'ខ្សោយ · ហានិភ័យខ្ពស់', cls: 'text-rose-400', advice: 'Confirm តិច ទីផ្សារអាចលេងលក់ ឬបែរទិសបាន។ ប្រើ Lot តូចបំផុត ឬរង់ចាំ Signal ល្អជាងនេះ។' }
+  }[gradeKey];
+
+  if ($('ksnrGradeStatusText')) {
+    $('ksnrGradeStatusText').textContent = statusMeta.text;
+    $('ksnrGradeStatusText').className = statusMeta.cls;
+  }
+  if ($('ksnrConfluenceLabel')) $('ksnrConfluenceLabel').textContent = `Confluence ${score10}/10`;
+  if ($('ksnrConfluenceFill')) $('ksnrConfluenceFill').style.width = `${score10 * 10}%`;
+  if ($('ksnrGradeAdviceText')) $('ksnrGradeAdviceText').textContent = statusMeta.advice;
+
+  // 4. 1-2-3 Execution Steps
+  const slFmt = ksnrFmtPrice(r.sl, dec);
+  const tp1Fmt = ksnrFmtPrice(r.tp1 || r.tp2, dec);
+  if ($('ksnrStep1')) {
+    $('ksnrStep1').innerHTML = `បើក <strong class="${isBuy ? 'text-emerald-400' : 'text-rose-400'}">${r.action}</strong> ${pairClean} តាម Market`;
+  }
+  if ($('ksnrStep2')) {
+    $('ksnrStep2').innerHTML = `ដាក់ <strong class="text-rose-400">SL ${slFmt}</strong> ភ្លាមៗ`;
+  }
+  if ($('ksnrStep3')) {
+    $('ksnrStep3').innerHTML = `ដាក់ <strong class="text-emerald-400">TP ${tp1Fmt}</strong> (ចំណេញ ${rr1.toFixed(1).replace(/\.0$/, '')} ដងនៃហានិភ័យ)`;
+  }
+
+  // 5. Structured Analysis Rows (ការវិភាគ Por - SNR)
+  const resNum = parseNum(r.snrZones?.resistance);
+  const supNum = parseNum(r.snrZones?.support);
+  const eqNum = parseNum(ict.equilibrium50);
+  const resFmt = ksnrFmtPrice(r.snrZones?.resistance, dec);
+  const supFmt = ksnrFmtPrice(r.snrZones?.support, dec);
+  const eqFmt = ksnrFmtPrice(ict.equilibrium50 || r.currentPrice, dec);
+
+  if ($('ksnrBiasTag')) $('ksnrBiasTag').textContent = biasAligned ? '' : '· ខ្វះ';
+  if ($('ksnrBiasMain')) $('ksnrBiasMain').textContent = `${tf} ${r.trend || '-'} · ${trendBull ? 'HH+HL' : 'LH+LL'}`;
+
+  const zoneRange = r.scalpPerfect?.zone || ksnrFmtPrice(r.entry, dec);
+  if ($('ksnrKeyZoneMain')) $('ksnrKeyZoneMain').textContent = `${isBuy ? 'Breakout RBS' : 'Breakout SBR'} ${tf} · ${zoneRange}`;
+  if ($('ksnrKeyZoneSub')) $('ksnrKeyZoneSub').textContent = s411.zikirBadge || 'Fresh (មិនទាន់ប្រើ)';
+
+  if ($('ksnrKeyLevelMain')) {
+    $('ksnrKeyLevelMain').innerHTML = `
+      <div>BSL <span class="font-mono text-white">${resFmt}</span></div>
+      <div>SSL <span class="font-mono text-white">${supFmt}</span></div>
+      <div class="text-slate-400 text-xs">Equilibrium 0.5 <span class="font-mono text-cyan-300 font-bold">${eqFmt}</span></div>
+    `;
+  }
+
+  const wickNum = isBuy ? (eNum - risk * 0.65) : (eNum + risk * 0.65);
+  if ($('ksnrSweepMain')) $('ksnrSweepMain').textContent = ict.confSweep || (isBuy ? 'SSL ត្រូវ Sweep មុនឡើង' : 'BSL ត្រូវ Sweep មុនចុះ');
+  if ($('ksnrSweepSub')) {
+    $('ksnrSweepSub').textContent = `Level ${isBuy ? supFmt : resFmt} → Wick ដល់ ${ksnrFmtPrice(wickNum, dec)}`;
+  }
+
+  if ($('ksnrConfirmTag')) $('ksnrConfirmTag').textContent = gradeKey === 'c' ? '· ខ្វះ' : '';
+  if ($('ksnrConfirmMain')) {
+    $('ksnrConfirmMain').textContent = gradeKey === 'c'
+      ? 'មិនទាន់មាន Candle បញ្ជាក់ — ចាំបិទ Candle'
+      : (msnr.engulfingGce || 'Candle បិទបញ្ជាក់រួចរាល់ (GCE)');
+  }
+
+  if ($('ksnrModelTag')) $('ksnrModelTag').textContent = '';
+  if ($('ksnrModelMain')) $('ksnrModelMain').textContent = msnr.trendlineX || `${styleShort} · Trendline ×2`;
+
+  // PD Array Fib 0.618 / 0.705 / OB / 0.5 OB / CE
+  const rngHi = Math.max(resNum || eNum, supNum || eNum, tp2Num || eNum);
+  const rngLo = Math.min(resNum || eNum, supNum || eNum, tp2Num || eNum);
+  const rngSpan = Math.max(rngHi - rngLo, risk * 2 || 1);
+  const fib618 = isBuy ? rngHi - rngSpan * 0.618 : rngLo + rngSpan * 0.618;
+  const fib705 = isBuy ? rngHi - rngSpan * 0.705 : rngLo + rngSpan * 0.705;
+  const retracePct = Math.min(99, Math.max(1, Math.round(Math.abs(eNum - (isBuy ? rngLo : rngHi)) / rngSpan * 100)));
+  const obLow = Math.min(eNum, slNum);
+  const obHigh = Math.max(eNum, slNum);
+  const obMid = (obLow + obHigh) / 2;
+
+  if ($('ksnrPdTag')) $('ksnrPdTag').textContent = pdAligned ? '' : '· ខ្វះ';
+  if ($('ksnrPdMain')) $('ksnrPdMain').textContent = `${isBuy ? 'Discount' : 'Premium'} ${retracePct}% · EQ ${eqFmt}`;
+  if ($('ksnrPdSub')) {
+    $('ksnrPdSub').innerHTML = `
+      <div>Fib 0.618 ${ksnrFmtPrice(fib618, dec)} · 0.705 ${ksnrFmtPrice(fib705, dec)} · Retrace ${retracePct}%</div>
+      <div>OB ${ksnrFmtPrice(obLow, dec)} – ${ksnrFmtPrice(obHigh, dec)} · 0.5 OB ${ksnrFmtPrice(obMid, dec)}</div>
+      <div class="text-slate-200 font-semibold">CE ${ksnrFmtPrice(r.entry, dec)}</div>
+      <div class="text-sky-400 font-extrabold">OCL</div>
+    `;
+  }
+
+  if ($('ksnrSessionMain')) $('ksnrSessionMain').textContent = getCurrentSessionPhase();
+
+  // 6. Safety Check Box
+  const safetyBox = $('ksnrSafetyBox');
+  const warnings = [];
+  if (!biasAligned) warnings.push('⚠️ ជួញដូរប្រឆាំង HTF Trend — ប្រយ័ត្ន ប្រើ Lot តូច');
+  if (gradeKey !== 'a') warnings.push('⚠️ ចូល Trade មុន Candle បិទបញ្ជាក់ — រង់ចាំ Candle បញ្ជាក់សិន');
+  if (slPct > 1.5) warnings.push(`⚠️ Stop Loss រាងធំ (${slPct.toFixed(2)}%) — កាត់បន្ថយ Lot ឱ្យសមនឹងហានិភ័យ ≤ 1–2%`);
+  if (!warnings.length) warnings.push('✅ លក្ខខណ្ឌសុវត្ថិភាពល្អ — ដាក់ SL ភ្លាមៗ និងផ្លាស់ទី SL ទៅ Breakeven ពេលដល់ TP1');
+
+  if (safetyBox) {
+    safetyBox.className = `ksnr-safety-box ${gradeKey === 'a' ? 'safe-low' : gradeKey === 'b' ? 'safe-med' : ''}`;
+  }
+  if ($('ksnrSafetyDot')) {
+    $('ksnrSafetyDot').className = `w-2.5 h-2.5 rounded-full inline-block ${gradeKey === 'a' ? 'bg-emerald-400' : gradeKey === 'b' ? 'bg-amber-400' : 'bg-rose-400'}`;
+  }
+  if ($('ksnrSafetyTitle')) {
+    $('ksnrSafetyTitle').textContent = `ពិនិត្យសុវត្ថិភាព · ${gradeKey === 'a' ? 'សុវត្ថិភាពល្អ' : gradeKey === 'b' ? 'ហានិភ័យមធ្យម' : 'ហានិភ័យខ្ពស់'}`;
+    $('ksnrSafetyTitle').className = gradeKey === 'a' ? 'text-emerald-300' : gradeKey === 'b' ? 'text-amber-300' : 'text-rose-300';
+  }
+  if ($('ksnrSafetyList')) {
+    $('ksnrSafetyList').innerHTML = warnings.map((w) => `<div>${w}</div>`).join('');
+  }
+
+  // 7. Confluence Checklist
+  if ($('ksnrChecklistSummary')) $('ksnrChecklistSummary').textContent = `▸ Confluence Checklist · ${score10}/10`;
+  if ($('ksnrChecklistBody')) {
+    $('ksnrChecklistBody').innerHTML = checks.map((c) => `
+      <div class="flex items-center gap-2">
+        <span>${c.ok ? '✅' : '❌'}</span>
+        <span class="${c.ok ? 'text-slate-200' : 'text-slate-500'}">${c.label}</span>
+      </div>
+    `).join('');
+  }
+
+  // 8. Invalidation & Entry Time Notice
+  if ($('ksnrInvalidationLine')) {
+    $('ksnrInvalidationLine').textContent = `🔴 បើ Candle បិទ${isBuy ? 'ក្រោម' : 'លើ'} ${slFmt} ដោយ Body → Setup ខូច កុំរក្សា`;
+  }
+  if ($('ksnrEntryTimeWarn')) {
+    $('ksnrEntryTimeWarn').textContent = `Entry គិតតម្លៃនៅម៉ោង ${nowHM}។ បើតម្លៃរត់ឆ្ងាយពី Entry ហួសពាក់កណ្តាលនៃ SL ហើយ កុំដេញចូល ចាំ Signal ថ្មី។`;
+  }
+}
+
+const __baseRenderResultForKsnr = renderResult;
+renderResult = function () {
+  __baseRenderResultForKsnr.apply(this, arguments);
+  populateModernResultGraphics(state.result);
+  icons();
+};
+window.renderResult = renderResult;
