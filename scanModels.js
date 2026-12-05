@@ -43,7 +43,6 @@
     cfg.temperature = p.temperature;
     cfg.maxOutputTokens = p.maxOutputTokens;
     if (/gemini-2\.5/.test(model)) {
-      // 2.5-pro cannot disable thinking; give it at least the minimum budget
       cfg.thinkingConfig = { thinkingBudget: p.thinkingBudget };
     } else {
       delete cfg.thinkingConfig;
@@ -80,7 +79,6 @@
     return { ok: issues.length === 0, issues };
   }
 
-  // Wrap a Gemini call: validate, retry once with the exact errors, else report.
   async function validateWithRetry(parsed, retryFn) {
     let res = typeSafe(parsed), retried = false;
     if (!res.ok && typeof retryFn === 'function') {
@@ -162,7 +160,10 @@
     }
     const col = q.decision === 'TAKE' ? 'text-emerald-300' : q.decision === 'WAIT' ? 'text-amber-300' : 'text-rose-300';
     const f = (v, d = 2) => (Number.isFinite(v) ? v.toFixed(d) : 'n/a');
-    const eng = q.source === 'gemini' ? `Gemini (${r.__model || 'cloud'})` : q.source === 'local' ? 'Local fallback engine' : 'n/a';
+    const eng = q.source === 'gemini' ? `Gemini (${r.__model || 'cloud'})`
+      : q.source === 'live-structure' ? 'Live OHLC Structure'
+      : (q.source === 'local' || q.source === 'local-precision') ? 'Local OCR + Live'
+      : 'n/a';
     const ts = r.__typeSafe;
     el.innerHTML =
       `<div class="flex flex-wrap items-center justify-between gap-2">
@@ -173,7 +174,6 @@
       `<div class="mt-1 text-[10px] text-slate-500">Automated checks on the signal's own numbers. Not financial advice; markets can move against any setup.</div>`;
   }
 
-  // Run QRA off the main render path
   function scheduleQra(r) {
     const run = () => { try { renderQra(r); } catch (e) { console.warn('QRA failed', e); } };
     (window.requestIdleCallback || ((f) => setTimeout(f, 60)))(run);

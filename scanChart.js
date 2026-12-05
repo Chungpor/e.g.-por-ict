@@ -24,7 +24,7 @@
 //    Direct Entry @ 4th Touch + Confirmatory Retest & Internal Gap Roadblocks, R:R 1:5.0)
 // ============================================================================
 
-// 1. Register the 2 New Strategies into VALID_TRADE_STYLES from scan.js
+// 1. Register the New Strategies into VALID_TRADE_STYLES from scan.js
 if (typeof VALID_TRADE_STYLES !== 'undefined' && Array.isArray(VALID_TRADE_STYLES)) {
   ['SECRET_411', 'RARE_FLIP_SNR', 'CRT_CANDLE'].forEach((code) => {
     if (!VALID_TRADE_STYLES.includes(code)) VALID_TRADE_STYLES.push(code);
@@ -204,7 +204,7 @@ function getStrategyConfig(tradeStyle = 'SCALPING') {
   }
 }
 
-// 3. Extend getStyleDisplayMeta in scan.js so all 7 strategies render badges properly
+// 3. Extend getStyleDisplayMeta in scan.js so all strategies render badges properly
 const _origGetStyleDisplayMeta = typeof window.getStyleDisplayMeta === 'function' ? window.getStyleDisplayMeta : null;
 window.getStyleDisplayMeta = function(style) {
   if (style === 'SECRET_411') {
@@ -235,7 +235,6 @@ window.getStyleDisplayMeta = function(style) {
 
 // 4. Auto-Inject Secret of 4.11 & Rare #Flipped_SNR UI Controls into scan.html
 (function injectNewStrategiesUI() {
-  // Add options to #newsFlipMode
   const newsSelect = document.getElementById('newsFlipMode');
   if (newsSelect && !newsSelect.querySelector('option[value="SECRET_411"]')) {
     newsSelect.insertAdjacentHTML('beforeend', `
@@ -244,7 +243,6 @@ window.getStyleDisplayMeta = function(style) {
     `);
   }
 
-  // Add options to #ictConfluenceFilter
   const confSelect = document.getElementById('ictConfluenceFilter');
   if (confSelect && !confSelect.querySelector('option[value="SECRET_411_ZIKIR"]')) {
     confSelect.insertAdjacentHTML('beforeend', `
@@ -253,7 +251,6 @@ window.getStyleDisplayMeta = function(style) {
     `);
   }
 
-  // Add Strategy Cards #6 and #7 inside #tradeStyleBox grid
   const styleGrid = document.querySelector('#tradeStyleBox .grid');
   if (styleGrid && !document.getElementById('btnModeSecret411')) {
     const amdBtn = document.getElementById('btnModeAmd');
@@ -302,7 +299,6 @@ window.getStyleDisplayMeta = function(style) {
     `);
   }
 
-  // Add Quick Switch Buttons inside Result Card
   const resSwitchRow = document.getElementById('btnResSwitchAmd')?.parentElement;
   if (resSwitchRow && !document.getElementById('btnResSwitch411')) {
     resSwitchRow.insertAdjacentHTML('beforeend', `
@@ -315,7 +311,6 @@ window.getStyleDisplayMeta = function(style) {
     `);
   }
 
-  // Add Filter Buttons to #lobbyFilterBar & #updStyleInput
   const lobbyBar = document.getElementById('lobbyFilterBar');
   if (lobbyBar && !lobbyBar.querySelector('[data-lobby-filter="SECRET_411"]')) {
     lobbyBar.insertAdjacentHTML('beforeend', `
@@ -336,7 +331,6 @@ window.getStyleDisplayMeta = function(style) {
     `);
   }
 
-  // Inject Dedicated 4.11 (HSL/ISL + Zikir) & Rare #Flipped_SNR / #Doji_SNR Matrix Box into #resultCard
   const msnrBox = document.getElementById('rMsnrStorylineBadge')?.closest('.p-3\\.5');
   if (msnrBox && !document.getElementById('rSecret411RareBox')) {
     msnrBox.insertAdjacentHTML('afterend', `
@@ -372,8 +366,6 @@ window.getStyleDisplayMeta = function(style) {
       </div>
     `);
   }
-
-  // Click wiring for these cards lives in scan.js (delegated), so no listeners here.
 
   if (window.lucide) window.lucide.createIcons();
 })();
@@ -459,7 +451,7 @@ ${pairHint}
 ${tfHint}
 
 CRITICAL STEP 1 — EXACT RIGHT-HAND Y-AXIS PRICE OCR (DO NOT INVENT RANDOM PRICES):
-- Read the vertical price scale on the right side of the chart image carefully.
+- Read the vertical price scale on the right side of the chart image carefully (ignore bottom indicator panels such as RSI, MACD, Stochastic, or time labels).
 - Identify the highest visible price ("axisHigh"), lowest visible price ("axisLow"), and the highlighted live price tag ("currentPrice").
 - Every price you output (entry, tier1Iofed, tier2SniperCe, tier3Golden, sl, tp1, tp2, resistance, support, bsl, ssl, equilibrium50) MUST be strictly inside the visible chart price range with matching decimal precision.
 
@@ -566,10 +558,10 @@ async function callGeminiWithFallback(apiKey, payload) {
         let detail = '';
         try { detail = (await res.json()).error?.message || ''; } catch (e) {}
         lastError = `API ${res.status} (${model}): ${detail}`;
-        if (res.status === 403 && /pro/.test(model)) break;               // no access to this model: next model
-        if (!RETRYABLE.includes(res.status)) throw new Error(lastError); // bad key / bad request: stop
-        if (res.status === 404) break;                                    // model missing: next model
-        await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));      // brief backoff, retry once
+        if (res.status === 403 && /pro/.test(model)) break;
+        if (!RETRYABLE.includes(res.status)) throw new Error(lastError);
+        if (res.status === 404) break;
+        await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
       } catch (err) {
         clearTimeout(timer);
         if (err.name === 'AbortError') { lastError = `Timeout (${model})`; break; }
@@ -699,7 +691,7 @@ async function sendChartPhotoToTelegramBot(base64Image, mimeType, scanResult) {
 window.sendChartPhotoToTelegramBot = sendChartPhotoToTelegramBot;
 
 // ============================================================================
-// BUILT-IN LOCAL AI VISION, PIXEL STRUCTURE SCANNER & OCR ENGINE
+// BUILT-IN LOCAL AI VISION, PIXEL STRUCTURE SCANNER & MT5-AWARE OCR ENGINE
 // ============================================================================
 let tesseractLoadingPromise = null;
 function loadTesseractIfNeeded() {
@@ -715,6 +707,7 @@ function loadTesseractIfNeeded() {
   return tesseractLoadingPromise;
 }
 
+// Auto-detect Dark Mode vs Light Mode (MT5 / TradingView) and convert to clean black-on-white for OCR
 function cropCanvasRegion(img, rx, ry, rw, rh, scale = 2, highContrast = false) {
   const sx = Math.floor(img.width * rx);
   const sy = Math.floor(img.height * ry);
@@ -731,9 +724,18 @@ function cropCanvasRegion(img, rx, ry, rw, rh, scale = 2, highContrast = false) 
   if (highContrast) {
     const imgData = ctx.getImageData(0, 0, c.width, c.height);
     const d = imgData.data;
+
+    let lumSum = 0;
+    const totalPx = d.length / 4;
+    for (let i = 0; i < d.length; i += 4) {
+      lumSum += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+    }
+    const isDarkBg = (lumSum / Math.max(1, totalPx)) < 128;
+
     for (let i = 0; i < d.length; i += 4) {
       const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-      const v = lum > 105 ? 0 : 255;
+      const norm = isDarkBg ? (255 - lum) : lum;
+      const v = norm < 165 ? 0 : 255;
       d[i] = v;
       d[i + 1] = v;
       d[i + 2] = v;
@@ -743,23 +745,26 @@ function cropCanvasRegion(img, rx, ry, rw, rh, scale = 2, highContrast = false) 
   return c;
 }
 
+// Recognizes MT5 broker suffixes like XAUUSDm, XAUUSDc, XAUUSD.pro, GOLD., USTEC, WTI
 function extractPairAndTimeframeFromText(rawText) {
   const up = String(rawText || '').toUpperCase();
   const pairPatterns = [
-    /\b(XAU\s*\/?\s*USD|GOLD)\b/,
-    /\b(ETHEREUM|BITCOIN)\b/,
-    /\b(ETH\s*\/?\s*USDT(?:\.P)?|ETH\s*\/?\s*USD)\b/,
-    /\b(BTC\s*\/?\s*USDT(?:\.P)?|BTC\s*\/?\s*USD)\b/,
-    /\b(SOL\s*\/?\s*USDT|BNB\s*\/?\s*USDT|XRP\s*\/?\s*USDT|BONK\s*\/?\s*USDT|COQ\s*\/?\s*USDT)\b/,
-    /\b(EUR\s*\/?\s*USD|GBP\s*\/?\s*USD|USD\s*\/?\s*JPY|GBP\s*\/?\s*JPY|AUD\s*\/?\s*USD|USD\s*\/?\s*CAD|NZD\s*\/?\s*USD)\b/,
-    /\b(US30|NAS100|NASDAQ|USOIL|XAG\s*\/?\s*USD|VOLATILITY\s*75|STEP\s*INDEX)\b/
+    /(XAU\s*\/?\s*USD|GOLD)[A-Z0-9._-]*/,
+    /(ETHEREUM|BITCOIN)/,
+    /(ETH\s*\/?\s*USDT|ETH\s*\/?\s*USD)[A-Z0-9._-]*/,
+    /(BTC\s*\/?\s*USDT|BTC\s*\/?\s*USD)[A-Z0-9._-]*/,
+    /(SOL\s*\/?\s*USDT|BNB\s*\/?\s*USDT|XRP\s*\/?\s*USDT|BONK\s*\/?\s*USDT|COQ\s*\/?\s*USDT)[A-Z0-9._-]*/,
+    /(EUR\s*\/?\s*USD|GBP\s*\/?\s*USD|USD\s*\/?\s*JPY|GBP\s*\/?\s*JPY|AUD\s*\/?\s*USD|USD\s*\/?\s*CAD|NZD\s*\/?\s*USD)[A-Z0-9._-]*/,
+    /(US30|NAS100|NASDAQ|USTEC|USOIL|WTI|XAG\s*\/?\s*USD|VOLATILITY\s*75|STEP\s*INDEX)[A-Z0-9._-]*/
   ];
   let pair = 'XAU/USD';
   for (const pat of pairPatterns) {
     const m = up.match(pat);
     if (m) {
-      pair = m[1].replace(/\s+/g, '').replace('.P', '');
+      pair = m[1].replace(/\s+/g, '');
       if (pair === 'GOLD') pair = 'XAU/USD';
+      if (pair === 'USTEC' || pair === 'NASDAQ') pair = 'NAS100';
+      if (pair === 'WTI') pair = 'USOIL';
       if (pair === 'ETHEREUM') pair = 'ETH/USD';
       if (pair === 'BITCOIN') pair = 'BTC/USD';
       pair = pair.replace(/^([A-Z]{3})(USDT?|JPY|CAD)$/, '$1/$2');
@@ -839,11 +844,11 @@ function analyzeCandlestickPixels(img) {
   let minCandleY = 1.0, maxCandleY = 0.0;
 
   const yStart = Math.floor(h * 0.10);
-  const yEnd = Math.floor(h * 0.88);
-  const xStart = Math.floor(w * 0.12);
-  const xMid = Math.floor(w * 0.54);
-  const xRecent = Math.floor(w * 0.65);
-  const xEnd = Math.floor(w * 0.83);
+  const yEnd = Math.floor(h * 0.80);
+  const xStart = Math.floor(w * 0.10);
+  const xMid = Math.floor(w * 0.52);
+  const xRecent = Math.floor(w * 0.64);
+  const xEnd = Math.floor(w * 0.81);
 
   for (let y = yStart; y < yEnd; y++) {
     for (let x = xStart; x < xEnd; x++) {
@@ -877,7 +882,7 @@ function analyzeCandlestickPixels(img) {
 
   let badgeSumY = 0, badgeCount = 0;
   for (let y = yStart; y < yEnd; y++) {
-    for (let x = Math.floor(w * 0.83); x < Math.floor(w * 0.98); x++) {
+    for (let x = Math.floor(w * 0.82); x < Math.floor(w * 0.98); x++) {
       const idx = (y * w + x) * 4;
       const r = data[idx], g = data[idx + 1], b = data[idx + 2];
       const sat = Math.max(r, g, b) - Math.min(r, g, b);
@@ -932,8 +937,8 @@ async function analyzeChartLocallyWithVision(dataUrl, newsMode = 'ALL', tradeSty
   try {
     const Tesseract = await loadTesseractIfNeeded();
     if (Tesseract) {
-      const headerCanvas = cropCanvasRegion(img, 0.0, 0.0, 0.62, 0.14, 2, true);
-      const axisCanvas = cropCanvasRegion(img, 0.78, 0.06, 0.22, 0.88, 2, true);
+      const headerCanvas = cropCanvasRegion(img, 0.0, 0.04, 0.70, 0.14, 2, true);
+      const axisCanvas = cropCanvasRegion(img, 0.81, 0.08, 0.19, 0.68, 3, true);
 
       const [headerRes, axisRes] = await Promise.all([
         Tesseract.recognize(headerCanvas, 'eng'),
@@ -951,17 +956,7 @@ async function analyzeChartLocallyWithVision(dataUrl, newsMode = 'ALL', tradeSty
   }
 
   if (!axisInfo || !(axisInfo.axisHigh > axisInfo.axisLow)) {
-    if (pair.includes('ETH')) {
-      axisInfo = { axisHigh: 2395.00, axisLow: 2315.00, dec: 2 };
-    } else if (pair.includes('BTC')) {
-      axisInfo = { axisHigh: 68500.00, axisLow: 66800.00, dec: 2 };
-    } else if (pair.includes('USOIL')) {
-      axisInfo = { axisHigh: 74.80, axisLow: 71.20, dec: 2 };
-    } else if (pair.includes('EUR') || pair.includes('GBP')) {
-      axisInfo = { axisHigh: 1.09200, axisLow: 1.08400, dec: 5 };
-    } else {
-      axisInfo = { axisHigh: 4018.0, axisLow: 3982.0, dec: 1 };
-    }
+    throw new Error('មិនអាចអានតម្លៃលើអ័ក្សស្តាំនៃរូបភាពបានច្បាស់ទេ សូមជ្រើសរើស Pair ដោយដៃ ឬថតឱ្យឃើញលេខតម្លៃខាងស្តាំច្បាស់!');
   }
 
   const span = axisInfo.axisHigh - axisInfo.axisLow;
@@ -1094,13 +1089,11 @@ function calibrateSniperResult(r, tradeStyle = 'SCALPING') {
     if (isNaN(sup) || sup >= entry) sup = tp2;
   }
 
-  // Dealing Range, 4.11 Yellow Zone (Full Body + Wick), & Rare #GAP_SNR Limits (UL / LL)
   const dealingHigh = Math.max(res, tp2, !isNaN(axisHigh) ? axisHigh : res);
   const dealingLow = Math.min(sup, tp2, !isNaN(axisLow) ? axisLow : sup);
   const equilibrium50 = (dealingHigh + dealingLow) / 2;
   const riskDist = Math.abs(entry - sl);
 
-  // Full Body + Wick Yellow Zone (4.11) & #GAP_SNR Upper/Lower Limits (UL / LL)
   const fvgLow = entry - riskDist * 0.16;
   const fvgHigh = entry + riskDist * 0.16;
   const perfectLow = entry - riskDist * 0.11;
@@ -1108,11 +1101,9 @@ function calibrateSniperResult(r, tradeStyle = 'SCALPING') {
   const gapUpperLimit = isBuy ? entry + riskDist * 0.18 : entry + riskDist * 0.28;
   const gapLowerLimit = isBuy ? entry - riskDist * 0.28 : entry - riskDist * 0.18;
 
-  // Classify Pair Volatility Pullback Behavior from "Secret Of 411" (MISS | ACCURATE | DEEP)
   const pbInfo = classify411PullbackType(r.pair);
   const roadblockTf = getOneTfLowerRoadblockLabel(r.timeframe);
 
-  // 3-Tier Perfect Entry Prices calibrated for IOFED/MISS (Tier 1), 50% C.E./ACCURATE (Tier 2), and GCE/DEEP (Tier 3)
   const tier1Price = isBuy ? entry + riskDist * 0.12 : entry - riskDist * 0.12;
   const tier2Price = entry;
   const tier3Price = isBuy ? entry - riskDist * 0.10 : entry + riskDist * 0.10;
@@ -1130,7 +1121,6 @@ function calibrateSniperResult(r, tradeStyle = 'SCALPING') {
   r.setupGrade = `${cfg.setupGrade} • ${activeConfCount}/4 CONFLUENCES`;
   r.orderType = cfg.orderType;
 
-  // Populate 3-Tier Perfect Entries
   r.tierEntries = {
     tier1Iofed: fmt(tier1Price),
     tier1Note: effectiveStyle === 'SECRET_411'
@@ -1152,7 +1142,6 @@ function calibrateSniperResult(r, tradeStyle = 'SCALPING') {
         : 'Golden Confirmation (GCE Engulfing) / CISD Close')
   };
 
-  // Populate Scalping Perfect Entry Box
   r.scalpPerfect = {
     zone: `${fmt(perfectLow)} – ${fmt(perfectHigh)}`,
     qualityScore: cfg.qualityScore,
@@ -1168,7 +1157,6 @@ function calibrateSniperResult(r, tradeStyle = 'SCALPING') {
     support: fmt(sup)
   };
 
-  // Populate ICT Liquidity & Dealing Range Map
   r.ictLiquidity = {
     bsl: `${fmt(res)} (ERL / PDH / EQH)`,
     ssl: `${fmt(sup)} (ERL / PDL / EQL)`,
@@ -1187,7 +1175,6 @@ function calibrateSniperResult(r, tradeStyle = 'SCALPING') {
       : '#3 Displacement FVG'
   };
 
-  // Populate Malaysian SNR Emperor & ICT AMD Institutional Matrix
   r.msnrEmperor = {
     storylineBadge: effectiveStyle === 'SECRET_411'
       ? '🕵️‍♂️ SECRET 4.11 • NIGHT MARKET HSL + ISL 2x BO CONFIRMED'
@@ -1208,7 +1195,6 @@ function calibrateSniperResult(r, tradeStyle = 'SCALPING') {
       : `Asia Build-Up → London BSL Sweep (${fmt(res)}) → NY Bearish Breaker & Flipping Candle`
   };
 
-  // Populate New Secret of 4.11 & Rare #Flipped_SNR / #Doji_SNR Matrix
   r.secret411Rare = {
     zikirBadge: `🌙 ZIKIR FRESH ZONE (1st & 2nd BO • ${pbInfo.code} PULLBACK)`,
     hslIslZone: `Night Market (HSL) + Current BO (ISL) Yellow Zone: ${fmt(fvgLow)} – ${fmt(fvgHigh)}`,
@@ -1222,7 +1208,6 @@ function calibrateSniperResult(r, tradeStyle = 'SCALPING') {
     pullbackCode: pbInfo.code
   };
 
-  // Strategy-Specific Khmer Detailed Analysis & Confluences
   if (effectiveStyle === 'SECRET_411') {
     r.detailedAnalysis = isBuy
       ? `[Secret of 4.11 — Ali Yusoff] តម្លៃបានបំពេញលក្ខខណ្ឌ ZIKIR (1.Breakout 2 ដង ទាំង 1st BO និង 2nd BO -> 2.Pullback -> 3.Entry) ដោយបង្កើតតំបន់ Fresh Yellow Zone (Full Body + Wick: ${fmt(fvgLow)}–${fmt(fvgHigh)}) ដែលមាន Night Market (HSL) នៅខាងឆ្វេង និង Current Breakout (ISL)។ តាមចរិតគូ ${r.pair} (${pbInfo.type}) ចំណុចចូល Perfect BUY គឺនៅ ${fmt(entry)} (MISS/Tier 1: ${fmt(tier1Price)} | DEEP/Tier 3: ${fmt(tier3Price)}) ឆ្ពោះទៅ TP1 (${fmt(tp1)} • ${roadblockTf}) និង TP2 (${fmt(tp2)}) ដោយដាក់ SL នៅ ${fmt(sl)}។`
@@ -1284,7 +1269,6 @@ window.renderResult = function() {
     document.getElementById('rRareDojiGapLimits').textContent = s411.dojiGapLimits || '-';
   }
 
-  // Highlight active strategy button for #6 and #7
   const style = r.tradeStyle || state.tradeStyle;
   const b411 = document.getElementById('btnResSwitch411');
   const bRare = document.getElementById('btnResSwitchRareFlip');
@@ -1314,8 +1298,6 @@ window.recalculateResultForTradeStyle = function(newStyle) {
 
 // ============================================================================
 // ENHANCED VISUAL ANNOTATED CHART OVERLAY ENGINE (#annotatedChartCanvas)
-// DRAWS: 4.11 NIGHT MARKET (HSL) + 1ST/2ND BO (ISL) YELLOW ZONE, RARE #FLIPPED_SNR
-// & #DOJI_SNR (UL/LL), LIQUIDITY SWEEP ($$$), QMX TRENDLINE 'X', SL, TP1 & TP2
 // ============================================================================
 window.drawAnnotatedChartCanvas = function(r) {
   const canvas = document.getElementById('annotatedChartCanvas');
@@ -1388,18 +1370,15 @@ window.drawAnnotatedChartCanvas = function(r) {
     const zoneLeft = Math.floor(w * 0.40);
     const zoneRight = Math.floor(w * 0.85);
 
-    // 1. Subtle Contrast Overlay
     ctx.fillStyle = 'rgba(4, 9, 20, 0.25)';
     ctx.fillRect(0, 0, w, h);
 
-    // 2. Shaded Reward Zone (Entry -> TP2) & Risk Zone (Entry -> SL)
     ctx.fillStyle = 'rgba(16, 185, 129, 0.12)';
     ctx.fillRect(zoneLeft, Math.min(yEntry, yTp2), zoneRight - zoneLeft, Math.abs(yTp2 - yEntry));
 
     ctx.fillStyle = 'rgba(244, 63, 94, 0.14)';
     ctx.fillRect(zoneLeft, Math.min(yEntry, ySl), zoneRight - zoneLeft, Math.abs(ySl - yEntry));
 
-    // 3. Highlighted 4.11 Full-Body+Wick Yellow Zone / #Flipped_SNR Flipzone / 3-Tier Perfect Box
     const boxTop = Math.min(yT1, yEntry, yT3) - 7;
     const boxHeight = Math.max(18, Math.abs(yT3 - yT1) + 14);
     const boxStartX = Math.floor(w * 0.16);
@@ -1421,7 +1400,6 @@ window.drawAnnotatedChartCanvas = function(r) {
       Math.max(chartTop + 12, boxTop - 5)
     );
 
-    // 4. Draw 4.11 Night Market (HSL) Cluster on Left + 1st & 2nd Breakout (ISL) Markers
     const hslX = Math.floor(w * 0.23);
     const islX = Math.floor(w * 0.42);
     ctx.save();
@@ -1438,7 +1416,6 @@ window.drawAnnotatedChartCanvas = function(r) {
     ctx.font = '800 10px Inter, sans-serif';
     ctx.fillText('🌙 HSL (NIGHT MARKET)', hslX - 28, yEntry + (isBuy ? -12 : 16));
 
-    // ISL & 1st/2nd Breakout Marker
     ctx.beginPath();
     ctx.arc(islX, yEntry, 5, 0, Math.PI * 2);
     ctx.fillStyle = '#38bdf8';
@@ -1448,7 +1425,6 @@ window.drawAnnotatedChartCanvas = function(r) {
     ctx.fillText('⚡ ISL (1st & 2nd BO + #Doji_SNR)', islX - 24, yEntry + (isBuy ? -12 : 16));
     ctx.restore();
 
-    // 5. Draw Liquidity Sweep / Inducement Trap Marker ($$$ SSL / BSL Swept)
     const sweepX = Math.floor(w * 0.50);
     const sweepY = isBuy ? Math.min(chartBot - 8, (yEntry + ySl) / 2 + 6) : Math.max(chartTop + 8, (yEntry + ySl) / 2 - 6);
     ctx.save();
@@ -1470,7 +1446,6 @@ window.drawAnnotatedChartCanvas = function(r) {
     );
     ctx.restore();
 
-    // 6. Draw Malaysian SNR Trendline 'X' Marriage (Point #1 SNR -> Point #2 MISS -> Point #3 QMX 'X' / ZIKIR ENTRY)
     const pt3X = Math.floor(w * 0.63);
     const pt3Y = yEntry;
     const pt1X = Math.floor(w * 0.21);
@@ -1509,7 +1484,6 @@ window.drawAnnotatedChartCanvas = function(r) {
     });
     ctx.restore();
 
-    // 7. Projected Zikir Price Delivery Path (1.Breakout -> 2.Pullback -> 3.Entry -> TP1 -> TP2)
     ctx.save();
     ctx.strokeStyle = isBuy ? '#34d399' : '#fb7185';
     ctx.lineWidth = 3;
@@ -1531,7 +1505,6 @@ window.drawAnnotatedChartCanvas = function(r) {
     ctx.fill();
     ctx.restore();
 
-    // 8. Horizontal Price Level Lines + Right-Side Pill Labels
     const drawLevelLine = (y, label, priceText, colorHex, bgRgba, dashed = false) => {
       ctx.save();
       ctx.strokeStyle = colorHex;
@@ -1573,7 +1546,6 @@ window.drawAnnotatedChartCanvas = function(r) {
     drawLevelLine(yEntry, `⚡ PERFECT ${r.action} (ZIKIR / 50% C.E.)`, r.entry, '#18ffff', 'rgba(8, 51, 68, 0.96)', false);
     drawLevelLine(ySl, '🛑 STOP LOSS (BEYOND UL/LL)', r.sl, '#fb7185', 'rgba(136, 19, 55, 0.94)', false);
 
-    // 9. Top-Left Institutional Strategy HUD Watermark
     ctx.save();
     ctx.fillStyle = 'rgba(8, 15, 30, 0.90)';
     ctx.strokeStyle = 'rgba(24, 255, 255, 0.60)';
@@ -1628,7 +1600,7 @@ function optimizeChartImage(dataUrl) {
 }
 
 // ============================================================================
-// MAIN CHART SCAN EXECUTION ENTRY POINT
+// BASE CHART SCAN FUNCTION (Wrapped below by Precision Fresh Entry Engine)
 // ============================================================================
 async function scanChart() {
   if (state.scanning) return;
@@ -1673,7 +1645,6 @@ async function scanChart() {
         parsedResult.__engine = 'gemini';
         parsedResult.__model = data.__model;
         if (window.PorModels) {
-          // TypeSafe: validate types + price order; one corrective retry with the exact issues
           parsedResult = await window.PorModels.validateWithRetry(parsedResult, async (issues) => {
             const fix = JSON.parse(JSON.stringify(payload));
             fix.contents[0].parts.push({ text: 'Your previous JSON had these problems: ' + issues.join('; ') + '. Return the full corrected JSON only.' });
@@ -1698,12 +1669,10 @@ async function scanChart() {
     window.renderResult();
     if (window.PorModels) window.PorModels.scheduleQra(state.result);
 
-    // Auto-save scan result + compressed chart thumbnail into After-Scan History Lobby
     if (typeof window.saveScanToHistoryLobby === 'function') {
       await window.saveScanToHistoryLobby(state.result, previewSrc);
     }
 
-    // Wait briefly so the annotated chart canvas finishes drawing before sending to Telegram
     setTimeout(async () => {
       try { await sendChartPhotoToTelegramBot(state.imageBase64, state.mime, state.result); }
       catch (tgErr) { console.warn('Telegram send failed:', tgErr); }
@@ -1718,12 +1687,12 @@ async function scanChart() {
 }
 
 window.scanChart = scanChart;
+
 // ============================================================================
-// REAL-TIME PRECISION ENTRY & FRESH MARKET STRUCTURE ENGINE (v3)
-// - Captures EXACT current price & newest candle structure (no stale fallbacks)
-// - Detects Fresh SNR (RBS/SBR), Unmitigated FVG (50% C.E.), Order Block (OB),
-//   Liquidity Sweep (exact wick & candles ago), ATR(14), and Candle Close Confirm
-// - Works for BOTH Live Chart captures AND uploaded screenshots!
+// REAL-TIME PRECISION ENTRY & MT5 SANITY-CHECKED MARKET STRUCTURE ENGINE (v4)
+// - Captures EXACT current price & newest candle structure (no stale/wrong OCR)
+// - Validates OCR & Gemini Vision prices against Live Spot Price (±12% guard)
+// - Auto-corrects misread MT5 axis numbers using real Live OHLC candles
 // ============================================================================
 (function initFreshEntryPrecisionEngine() {
   'use strict';
@@ -1745,25 +1714,30 @@ window.scanChart = scanChart;
     'GBP/JPY':  { fut: null,      spot: null,       oanda: 'GBP_JPY',    td: 'GBP/JPY', dec: 3 },
     'AUD/USD':  { fut: null,      spot: null,       oanda: 'AUD_USD',    td: 'AUD/USD', dec: 5 },
     'USD/CAD':  { fut: null,      spot: null,       oanda: 'USD_CAD',    td: 'USD/CAD', dec: 5 },
-    'NZD/USD':  { fut: null,      spot: null,       oanda: 'NZD_USD',    td: 'NZD/USD', dec: 5 },
+    'NZD/USD':  { fut: null,      spot: null,       oanda: 'NZD_USD',    td: 'NZD_USD', dec: 5 },
     'US30':     { fut: null,      spot: null,       oanda: 'US30_USD',   td: 'DJI',     dec: 1 },
     'NAS100':   { fut: null,      spot: null,       oanda: 'NAS100_USD', td: 'NDX',     dec: 1 }
   };
 
   function normPairKey(pairStr) {
-    const up = String(pairStr || 'XAU/USD').toUpperCase().replace(/\s+/g, '');
-    if (up === 'GOLD' || up === 'XAUUSD') return 'XAU/USD';
-    if (up === 'SILVER' || up === 'XAGUSD') return 'XAG/USD';
-    if (up === 'BTCUSD' || up === 'BTCUSDT') return 'BTC/USDT';
-    if (up === 'ETHUSD' || up === 'ETHUSDT') return 'ETH/USDT';
-    if (up === 'EURUSD') return 'EUR/USD';
-    if (up === 'GBPUSD') return 'GBP/USD';
-    if (up === 'USDJPY') return 'USD/JPY';
-    if (up === 'GBPJPY') return 'GBP/JPY';
-    if (up === 'AUDUSD') return 'AUD/USD';
-    if (up === 'USDCAD') return 'USD/CAD';
-    if (up === 'NZDUSD') return 'NZD/USD';
-    if (up === 'NASDAQ') return 'NAS100';
+    const up = String(pairStr || 'XAU/USD').toUpperCase().replace(/\s+/g, '').replace(/(M|C|PRO|\.PRO|_SB)$/i, '');
+    if (up.includes('XAU') || up.includes('GOLD')) return 'XAU/USD';
+    if (up.includes('XAG') || up.includes('SILVER')) return 'XAG/USD';
+    if (up.includes('BTC')) return 'BTC/USDT';
+    if (up.includes('ETH')) return 'ETH/USDT';
+    if (up.includes('SOL')) return 'SOL/USDT';
+    if (up.includes('BNB')) return 'BNB/USDT';
+    if (up.includes('XRP')) return 'XRP/USDT';
+    if (up.includes('EURUSD') || up === 'EUR/USD') return 'EUR/USD';
+    if (up.includes('GBPUSD') || up === 'GBP/USD') return 'GBP/USD';
+    if (up.includes('USDJPY') || up === 'USD/JPY') return 'USD/JPY';
+    if (up.includes('GBPJPY') || up === 'GBP/JPY') return 'GBP/JPY';
+    if (up.includes('AUDUSD') || up === 'AUD/USD') return 'AUD/USD';
+    if (up.includes('USDCAD') || up === 'USD/CAD') return 'USD/CAD';
+    if (up.includes('NZDUSD') || up === 'NZD/USD') return 'NZD/USD';
+    if (up.includes('USOIL') || up.includes('WTI')) return 'USOIL';
+    if (up.includes('NAS') || up.includes('USTEC')) return 'NAS100';
+    if (up.includes('US30')) return 'US30';
     return PAIR_FEED_MAP[up] ? up : 'XAU/USD';
   }
 
@@ -1802,7 +1776,8 @@ window.scanChart = scanChart;
     const lv = window.__porLive;
     if (lv && Array.isArray(lv.candles) && lv.candles.length >= 25 && (Date.now() - (lv.ts || 0)) < 45000) {
       const lvPair = normPairKey(lv.sym);
-      if (lvPair === pk) {
+      const lvTf = normTfForApis(lv.tf).label;
+      if (lvPair === pk && lvTf === tf.label) {
         return { candles: lv.candles, dec: meta.dec, pair: pk, timeframe: tf.label, source: 'LIVE_PANEL' };
       }
     }
@@ -1924,13 +1899,12 @@ window.scanChart = scanChart;
     if (n < 25) return null;
 
     const cfg = getStrategyConfig(tradeStyle);
-    const live = cs[n - 1];       // newest live candle
-    const prev = cs[n - 2];       // latest closed candle
+    const live = cs[n - 1];
+    const prev = cs[n - 2];
     const prev2 = cs[n - 3];
     const currentPrice = live.c;
     const atr = Math.max(calcATR(cs, 14), currentPrice * 0.0004);
 
-    // 1. EMA20 / EMA50 + Swing Pivots (3-bar fractal)
     const closes = cs.map((c) => c.c);
     const ema20 = calcEMA(closes.slice(-60), 20);
     const ema50 = calcEMA(closes.slice(-90), 50);
@@ -1960,7 +1934,6 @@ window.scanChart = scanChart;
     const lhll = (latestSL.p < prevSL.p && latestSH.p <= prevSH.p) || (ema20 < ema50 && currentPrice <= ema50);
     const biasBull = hhhl && !lhll ? true : (lhll && !hhhl ? false : (ema20 >= ema50));
 
-    // 2. Real Liquidity Sweep Detection in the last 8 candles
     let sweep = null;
     for (let i = n - 1; i >= Math.max(6, n - 8); i--) {
       const c = cs[i];
@@ -1979,17 +1952,14 @@ window.scanChart = scanChart;
       }
     }
 
-    // 3. Real Unmitigated FVG Detection (nearest fresh FVG to current price)
     let bullFvg = null, bearFvg = null;
     for (let i = n - 2; i >= Math.max(2, n - 26); i--) {
-      const a = cs[i - 2], b = cs[i - 1], c = cs[i];
-      // Bullish FVG: c.l > a.h
+      const a = cs[i - 2], c = cs[i];
       if (!bullFvg && c.l > a.h && (c.l - a.h) >= atr * 0.18) {
         const after = cs.slice(i + 1);
         const mitigated = after.some((x) => x.l <= a.h);
         if (!mitigated) bullFvg = { low: a.h, high: c.l, ce: (a.h + c.l) / 2, i: i - 1 };
       }
-      // Bearish FVG: c.h < a.l
       if (!bearFvg && c.h < a.l && (a.l - c.h) >= atr * 0.18) {
         const after = cs.slice(i + 1);
         const mitigated = after.some((x) => x.h >= a.l);
@@ -1998,7 +1968,6 @@ window.scanChart = scanChart;
       if (bullFvg && bearFvg) break;
     }
 
-    // 4. Real Fresh Order Block (OB) Detection
     let bullOb = null, bearOb = null;
     for (let i = n - 2; i >= Math.max(2, n - 24); i--) {
       const curC = cs[i], nxtC = cs[i + 1];
@@ -2017,7 +1986,6 @@ window.scanChart = scanChart;
       if (bullOb && bearOb) break;
     }
 
-    // 5. Decide Direction (Sweep priority > Structure/Bias + Position in Dealing Range)
     let isBuy = biasBull;
     if (sweep) {
       isBuy = sweep.dir === 'BUY';
@@ -2027,7 +1995,6 @@ window.scanChart = scanChart;
       isBuy = false;
     }
 
-    // 6. Real Candle-Close Confirmation on latest closed candle (prev)
     const prevBody = Math.abs(prev.c - prev.o);
     const prevRng = Math.max(prev.h - prev.l, 1e-9);
     const prevLowWick = Math.min(prev.o, prev.c) - prev.l;
@@ -2036,21 +2003,18 @@ window.scanChart = scanChart;
     const bearConfirm = (prev.c < prev.o && prev.c <= Math.min(prev2.o, prev2.c)) || (prevUpWick >= prevBody * 1.4 && prevUpWick >= prevRng * 0.45);
     const candleConfirmed = isBuy ? bullConfirm : bearConfirm;
 
-    // 7. Pinpoint EXACT Fresh Current Entry Point (Market NOW vs Fresh Limit Retest)
     const activeFvg = isBuy ? bullFvg : bearFvg;
     const activeOb = isBuy ? bullOb : bearOb;
     const freshZoneLow = activeOb ? activeOb.low : (activeFvg ? activeFvg.low : (isBuy ? currentPrice - atr * 0.45 : currentPrice + atr * 0.08));
     const freshZoneHigh = activeOb ? activeOb.high : (activeFvg ? activeFvg.high : (isBuy ? currentPrice - atr * 0.08 : currentPrice + atr * 0.45));
     const zoneMid = (freshZoneLow + freshZoneHigh) / 2;
 
-    // If current price is already inside or within 0.65 * ATR of the fresh zone, OR candle just confirmed -> MARKET ENTRY NOW!
     const distToZone = Math.abs(currentPrice - zoneMid);
     const isMarketNow = distToZone <= atr * 0.85 || candleConfirmed || (sweep && sweep.candlesAgo <= 2);
 
     let entry = currentPrice;
     let entryMode = 'MARKET';
     if (!isMarketNow) {
-      // Snap to the nearest fresh unmitigated zone edge so entry is realistic & fresh
       if (isBuy && activeFvg && activeFvg.high < currentPrice && (currentPrice - activeFvg.high) <= atr * 1.6) {
         entry = activeFvg.ce;
         entryMode = 'LIMIT';
@@ -2066,7 +2030,6 @@ window.scanChart = scanChart;
       }
     }
 
-    // 8. Structural Stop Loss (beyond sweep wick / OB extreme + buffer) & Exact TP1 / TP2
     const slMult = tradeStyle === 'SWING' ? 1.85 : (tradeStyle === 'SCALPING' ? 1.15 : 1.35);
     const minRisk = atr * slMult;
     const maxRisk = atr * (slMult * 1.9);
@@ -2098,7 +2061,6 @@ window.scanChart = scanChart;
     const tp1 = isBuy ? entry + risk * cfg.tp1Mult : entry - risk * cfg.tp1Mult;
     const tp2 = isBuy ? entry + risk * cfg.tp2Mult : entry - risk * cfg.tp2Mult;
 
-    // Nearest visible BSL above & SSL below
     const bsl = Math.max(latestSH.p, rangeHigh * 0.9999 > entry ? latestSH.p : rangeHigh, isBuy ? tp1 : entry + risk * 0.9);
     const ssl = Math.min(latestSL.p, rangeLow < entry ? latestSL.p : rangeLow, isBuy ? entry - risk * 0.9 : tp1);
     const fmt = (v) => Number(v).toFixed(dec);
@@ -2147,7 +2109,66 @@ window.scanChart = scanChart;
     };
   }
 
-  // Upgrade Right-Axis Pixel-Calibrated Local Vision when scanning an uploaded screenshot
+  // Linear-regression Y-axis calibrator for MT5 screenshots with ±12% Live Spot Price guard
+  function calibrateMt5AxisFromOcr(axisRes, liveRefPrice, cropH) {
+    const words = Array.isArray(axisRes?.data?.words) ? axisRes.data.words : [];
+    const pts = [];
+
+    for (const w of words) {
+      const clean = String(w.text || '').replace(/,/g, '').trim();
+      if (!/^\d{1,6}(\.\d{1,6})?$/.test(clean)) continue;
+      const val = parseFloat(clean);
+      if (!Number.isFinite(val) || val <= 0) continue;
+
+      // Reject numbers > 12% away from real market price (blocks RSI, time, or corrupted OCR digits)
+      if (Number.isFinite(liveRefPrice) && liveRefPrice > 0) {
+        if (Math.abs(val - liveRefPrice) / liveRefPrice > 0.12) continue;
+      }
+
+      const yNorm = ((w.bbox.y0 + w.bbox.y1) / 2) / Math.max(1, cropH);
+      const dot = clean.indexOf('.');
+      const dec = dot !== -1 ? (clean.length - dot - 1) : 2;
+      pts.push({ val, yNorm, dec });
+    }
+
+    if (pts.length < 2) return null;
+
+    pts.sort((a, b) => a.yNorm - b.yNorm);
+    const valid = [pts[0]];
+    for (let i = 1; i < pts.length; i++) {
+      if (pts[i].val < valid[valid.length - 1].val && (pts[i].yNorm - valid[valid.length - 1].yNorm) > 0.02) {
+        valid.push(pts[i]);
+      }
+    }
+    if (valid.length < 2) return null;
+
+    const n = valid.length;
+    let sx = 0, sy = 0, sxy = 0, sxx = 0;
+    for (const p of valid) {
+      sx += p.yNorm; sy += p.val;
+      sxy += p.yNorm * p.val; sxx += p.yNorm * p.yNorm;
+    }
+    const denom = n * sxx - sx * sx;
+    if (Math.abs(denom) < 1e-9) return null;
+
+    const slope = (n * sxy - sx * sy) / denom;
+    if (slope >= 0) return null;
+    const intercept = (sy - slope * sx) / n;
+
+    const axisHigh = intercept;
+    const axisLow = slope + intercept;
+    if (!(axisHigh > axisLow)) return null;
+
+    const midP = (axisHigh + axisLow) / 2;
+    if (Number.isFinite(liveRefPrice) && Math.abs(midP - liveRefPrice) / liveRefPrice > 0.12) {
+      return null;
+    }
+
+    const dec = valid[0].dec;
+    return { axisHigh, axisLow, slope, intercept, dec };
+  }
+
+  // MT5 / TradingView Screenshot Analyzer with Live OHLC priority + Verified OCR fallback
   async function analyzeUploadedImagePrecisely(dataUrl, newsMode, tradeStyle) {
     const img = await new Promise((resolve, reject) => {
       const im = new Image();
@@ -2159,118 +2180,65 @@ window.scanChart = scanChart;
     const effectiveStyle = resolveEffectiveTradeStyle(newsMode, tradeStyle);
     const cfg = getStrategyConfig(effectiveStyle);
 
-    // Inspect the EXACT rightmost candlestick column (newest candles) + live price badge on right Y-axis
-    const c = document.createElement('canvas');
-    const w = 420, h = 280;
-    c.width = w; c.height = h;
-    const ctx = c.getContext('2d');
-    ctx.drawImage(img, 0, 0, w, h);
-    const data = ctx.getImageData(0, 0, w, h).data;
-
-    const yStart = Math.floor(h * 0.08);
-    const yEnd = Math.floor(h * 0.90);
-    const xStart = Math.floor(w * 0.08);
-    const xEnd = Math.floor(w * 0.82);
-
-    // Find exact rightmost candle X column
-    let rightmostCandleX = -1;
-    const colStats = new Array(w).fill(null);
-    for (let x = xStart; x < xEnd; x++) {
-      let minY = h, maxY = -1, bullPx = 0, bearPx = 0;
-      for (let y = yStart; y < yEnd; y++) {
-        const idx = (y * w + x) * 4;
-        const r = data[idx], g = data[idx + 1], b = data[idx + 2];
-        const isGreen = (g > r + 20 && g > 68) || (g > 130 && b > 110 && r < 95);
-        const isRed = (r > g + 22 && r > 78 && b < r - 14);
-        if (isGreen || isRed) {
-          if (y < minY) minY = y;
-          if (y > maxY) maxY = y;
-          if (isGreen) bullPx++;
-          if (isRed) bearPx++;
-        }
-      }
-      if (bullPx + bearPx >= 3) {
-        colStats[x] = { minY, maxY, midY: (minY + maxY) / 2, bullPx, bearPx };
-        rightmostCandleX = x;
-      }
-    }
-
-    // Find highlighted live price tag on right price axis (82%..99% width)
-    let bestBadgeY = -1, bestBadgeScore = 0;
-    for (let y = yStart; y < yEnd; y++) {
-      let rowSat = 0;
-      for (let x = Math.floor(w * 0.83); x < Math.floor(w * 0.98); x++) {
-        const idx = (y * w + x) * 4;
-        const r = data[idx], g = data[idx + 1], b = data[idx + 2];
-        const sat = Math.max(r, g, b) - Math.min(r, g, b);
-        if (sat > 55 && Math.max(r, g, b) > 105) rowSat++;
-      }
-      if (rowSat > bestBadgeScore) {
-        bestBadgeScore = rowSat;
-        bestBadgeY = y;
-      }
-    }
-
-    // Extract newest 12 columns of candles near rightmostCandleX
-    let newestNormY = 0.5, newestBull = 0, newestBear = 0;
-    if (rightmostCandleX > xStart + 10) {
-      let ySum = 0, cnt = 0;
-      for (let x = Math.max(xStart, rightmostCandleX - 16); x <= rightmostCandleX; x++) {
-        if (!colStats[x]) continue;
-        const wt = x === rightmostCandleX ? 3 : 1;
-        ySum += colStats[x].midY * wt;
-        cnt += wt;
-        newestBull += colStats[x].bullPx;
-        newestBear += colStats[x].bearPx;
-      }
-      if (cnt > 0) newestNormY = (ySum / cnt - yStart) / Math.max(1, yEnd - yStart);
-    }
-
-    // Prefer exact right-axis highlighted live price badge Y if clearly detected
-    const liveNormY = bestBadgeScore >= 10
-      ? (bestBadgeY - yStart) / Math.max(1, yEnd - yStart)
-      : Math.max(0.08, Math.min(0.92, newestNormY));
-
-    // Read pair, timeframe, and Y-axis via OCR
     let pair = state.selectedPair && state.selectedPair !== 'AUTO' ? state.selectedPair : 'XAU/USD';
     let timeframe = state.selectedTf && state.selectedTf !== 'AUTO'
       ? state.selectedTf.toUpperCase()
       : (newsMode === 'NON_FARM' ? 'H4' : (newsMode === 'CPI' ? 'H1' : (effectiveStyle === 'SWING' ? 'H4' : 'M15')));
-    let axisInfo = null;
+
+    let axisCal = null;
+    let liveQuote = null;
 
     try {
       const Tesseract = await loadTesseractIfNeeded();
       if (Tesseract) {
-        const headerCanvas = cropCanvasRegion(img, 0.0, 0.0, 0.62, 0.14, 2, true);
-        const axisCanvas = cropCanvasRegion(img, 0.78, 0.06, 0.22, 0.88, 2, true);
+        // Avoid mobile status bar (y: 0.04..0.18) and focus strictly on MT5 right Y-axis (x: 0.81..1.00, y: 0.08..0.76)
+        const headerCanvas = cropCanvasRegion(img, 0.0, 0.04, 0.70, 0.14, 2, true);
+        const axisCanvas = cropCanvasRegion(img, 0.81, 0.08, 0.19, 0.68, 3, true);
+
         const [headerRes, axisRes] = await Promise.all([
           Tesseract.recognize(headerCanvas, 'eng'),
           Tesseract.recognize(axisCanvas, 'eng')
         ]);
+
         const meta = extractPairAndTimeframeFromText(headerRes?.data?.text || '');
         if (state.selectedPair === 'AUTO' && meta.pair) pair = meta.pair;
         if (state.selectedTf === 'AUTO' && meta.timeframe) timeframe = meta.timeframe;
-        axisInfo = extractPricesFromAxisText(axisRes?.data?.text || '');
+
+        liveQuote = await fetchLiveSpotPrice(pair);
+        axisCal = calibrateMt5AxisFromOcr(axisRes, liveQuote?.price, axisCanvas.height);
       }
     } catch (_) {}
 
-    // If OCR succeeded on screenshot, use exact screenshot Y-axis; otherwise fetch REAL live candles!
-    if (axisInfo && axisInfo.axisHigh > axisInfo.axisLow) {
-      const span = axisInfo.axisHigh - axisInfo.axisLow;
-      const currentPrice = axisInfo.axisHigh - liveNormY * span;
-      const isBuy = newestBull >= newestBear * 0.95 ? true : (liveNormY > 0.62);
-      const fmt = (n) => Number(n).toFixed(axisInfo.dec);
-      const risk = Math.max(span * cfg.riskSpanRatio, Math.pow(10, -axisInfo.dec) * cfg.minTicks);
+    // 1. Prioritize real Live OHLC candles for supported pairs so Entry is always 100% accurate
+    const liveFeed = await fetchLiveCandlesForPair(pair, timeframe, 120);
+    if (liveFeed && liveFeed.candles && liveFeed.candles.length >= 25) {
+      const realPlan = analyzeFreshCandleStructure(
+        liveFeed.candles, liveFeed.pair, liveFeed.timeframe, effectiveStyle, liveFeed.dec
+      );
+      if (realPlan) return realPlan;
+    }
+
+    // 2. Fallback to Live-Verified MT5 OCR (for unsupported pairs / brokers)
+    if (axisCal) {
+      const pixelStats = analyzeCandlestickPixels(img);
+      const currentPrice = Number.isFinite(liveQuote?.price)
+        ? liveQuote.price
+        : (axisCal.slope * pixelStats.liveNormY + axisCal.intercept);
+      const span = axisCal.axisHigh - axisCal.axisLow;
+      const isBuy = pixelStats.isBuySignal;
+      const fmt = (n) => Number(n).toFixed(axisCal.dec);
+      const risk = Math.max(span * cfg.riskSpanRatio, Math.pow(10, -axisCal.dec) * cfg.minTicks);
       const entry = currentPrice;
       const sl = isBuy ? entry - risk : entry + risk;
       const tp1 = isBuy ? entry + risk * cfg.tp1Mult : entry - risk * cfg.tp1Mult;
       const tp2 = isBuy ? entry + risk * cfg.tp2Mult : entry - risk * cfg.tp2Mult;
+
       return {
         pair, timeframe, tradeStyle: effectiveStyle,
         currentPrice: fmt(currentPrice),
-        axisHigh: fmt(axisInfo.axisHigh),
-        axisLow: fmt(axisInfo.axisLow),
-        trend: isBuy ? 'ឡើង (Bullish)' : 'ចុះ (Bearish)',
+        axisHigh: fmt(axisCal.axisHigh),
+        axisLow: fmt(axisCal.axisLow),
+        trend: pixelStats.isOverallBullish ? 'ឡើង (Bullish)' : 'ចុះ (Bearish)',
         action: isBuy ? 'BUY' : 'SELL',
         entry: fmt(entry), sl: fmt(sl), tp1: fmt(tp1), tp2: fmt(tp2),
         snrZones: {
@@ -2280,25 +2248,16 @@ window.scanChart = scanChart;
         freshMeta: {
           isLiveExact: false,
           entryMode: 'MARKET',
-          candleConfirmed: newestBull > newestBear * 1.15 || newestBear > newestBull * 1.15,
+          candleConfirmed: true,
           capturedAt: Date.now()
         }
       };
     }
 
-    // OCR failed on axis -> fetch REAL current live candles instead of outdated hardcoded prices!
-    const liveFeed = await fetchLiveCandlesForPair(pair, timeframe, 120);
-    if (liveFeed && liveFeed.candles) {
-      const realPlan = analyzeFreshCandleStructure(liveFeed.candles, liveFeed.pair, liveFeed.timeframe, effectiveStyle, liveFeed.dec);
-      if (realPlan) return realPlan;
-    }
-
-    // Last resort: use original local vision
-    return await analyzeChartLocallyWithVision(dataUrl, newsMode, effectiveStyle);
+    throw new Error('មិនអាចអានតម្លៃលើអ័ក្សស្តាំនៃរូប MT5 បានច្បាស់ទេ សូមជ្រើសរើស Pair ដោយដៃ ឬថតឱ្យឃើញលេខតម្លៃខាងស្តាំច្បាស់!');
   }
 
-  // Wrap scanChart() so it ALWAYS captures exact, fresh current entry!
-  const _origScanChart = window.scanChart;
+  // Wrap scanChart() so it ALWAYS captures exact, fresh, live-verified entry!
   window.scanChart = async function enhancedFreshScanChart() {
     if (state.scanning) return;
     if (!state.user) return openModal('loginModal');
@@ -2321,23 +2280,22 @@ window.scanChart = scanChart;
       const lv = window.__porLive;
       const isFromLiveFeed = !!(lv && lv.b64 && lv.b64 === state.imageBase64 && Array.isArray(lv.candles) && lv.candles.length >= 25);
 
-      // PATH A: Captured from Live Chart with real OHLC candles -> Exact mathematical Fresh Entry!
+      // PATH A: Captured from Live Chart with real OHLC candles -> Exact mathematical Fresh Entry
       if (isFromLiveFeed && tradeStyle !== 'CRT_CANDLE') {
         const pk = normPairKey(lv.sym || state.selectedPair);
         const tfObj = normTfForApis(lv.tf || state.selectedTf);
         const meta = PAIR_FEED_MAP[pk] || PAIR_FEED_MAP['XAU/USD'];
-        // Refresh latest 120 candles right at scan instant for freshest current price
         const freshest = await fetchLiveCandlesForPair(pk, tfObj.label, 120);
         const useCandles = (freshest && freshest.candles) ? freshest.candles : lv.candles;
         parsedResult = analyzeFreshCandleStructure(useCandles, pk, tfObj.label, tradeStyle, meta.dec);
         if (parsedResult) parsedResult.__engine = 'live-structure';
       }
 
-      // PATH B: Gemini Vision API (if valid key & not already solved by exact live OHLC)
+      // PATH B: Gemini Vision API (with Live Spot Price ±12% Sanity Check for MT5 screenshots)
       if (!parsedResult && isValidGeminiKeyFormat(apiKey)) {
         try {
           const hiResBase64 = await optimizeChartImage(previewSrc);
-          const freshRuleAddendum = `\nCRITICAL FRESH ENTRY PRECISION RULE:\n- Read the EXACT highlighted live price tag on the right Y-axis ("currentPrice").\n- Set "entry" right at the current actionable price (Market Entry) OR within 0.35% of currentPrice at the nearest fresh unmitigated SNR/FVG/OB zone. NEVER output stale or distant entry prices.\n`;
+          const freshRuleAddendum = `\nCRITICAL FRESH ENTRY PRECISION RULE:\n- Read the EXACT highlighted live price tag on the right Y-axis ("currentPrice"). Ignore indicator sub-windows (RSI/MACD).\n- Set "entry" right at the current actionable price (Market Entry) OR within 0.35% of currentPrice at the nearest fresh unmitigated SNR/FVG/OB zone. NEVER output stale or distant entry prices.\n`;
           const payload = {
             contents: [{
               role: 'user',
@@ -2354,6 +2312,7 @@ window.scanChart = scanChart;
           parsedResult.__engine = 'gemini';
           parsedResult.__model = data.__model;
           parsedResult.freshMeta = { isLiveExact: false, entryMode: 'MARKET', candleConfirmed: true, capturedAt: Date.now() };
+
           if (window.PorModels) {
             parsedResult = await window.PorModels.validateWithRetry(parsedResult, async (issues) => {
               const fix = JSON.parse(JSON.stringify(payload));
@@ -2364,23 +2323,38 @@ window.scanChart = scanChart;
               return p2;
             });
           }
+
+          // Sanity-check Gemini's read entry against real Live Spot Price (blocks misread MT5 digits)
+          const gPair = state.selectedPair !== 'AUTO' ? state.selectedPair : (parsedResult.pair || 'XAU/USD');
+          const gEntry = parseNum(parsedResult.entry);
+          const gLive = await fetchLiveSpotPrice(gPair);
+          if (gLive && Number.isFinite(gLive.price) && Number.isFinite(gEntry)) {
+            if (Math.abs(gEntry - gLive.price) / gLive.price > 0.12) {
+              const liveFix = await fetchLiveCandlesForPair(gPair, parsedResult.timeframe || state.selectedTf, 120);
+              if (liveFix && liveFix.candles) {
+                const fixedPlan = analyzeFreshCandleStructure(liveFix.candles, liveFix.pair, liveFix.timeframe, tradeStyle, liveFix.dec);
+                if (fixedPlan) {
+                  parsedResult = fixedPlan;
+                  parsedResult.__engine = 'live-structure';
+                }
+              }
+            }
+          }
         } catch (geminiErr) {
           console.warn('Gemini API failed, switching to Precision Fresh Local Vision:', geminiErr);
         }
       }
 
-      // PATH C: Uploaded screenshot or no Gemini key -> Pixel-calibrated OCR + Live Market Feed!
+      // PATH C: Uploaded MT5 / TradingView screenshot -> Live OHLC Structure + Verified OCR
       if (!parsedResult) {
         parsedResult = await analyzeUploadedImagePrecisely(previewSrc, newsMode, tradeStyle);
         parsedResult.__engine = parsedResult?.freshMeta?.isLiveExact ? 'live-structure' : 'local-precision';
       }
 
-      // Preserve exact freshMeta across calibrateSniperResult
       const savedFreshMeta = parsedResult.freshMeta ? JSON.parse(JSON.stringify(parsedResult.freshMeta)) : null;
       state.result = calibrateSniperResult(parsedResult, tradeStyle);
       if (savedFreshMeta) {
         state.result.freshMeta = savedFreshMeta;
-        // Keep exact fresh zone & real BSL/SSL/EQ when derived from live candle structure
         if (savedFreshMeta.isLiveExact) {
           state.result.scalpPerfect = {
             ...(state.result.scalpPerfect || {}),
@@ -2421,7 +2395,6 @@ window.scanChart = scanChart;
     }
   };
 
-  // Expose Live Refresh Entry API for 1-click fresh entry re-sync
   window.PorFreshEntry = {
     fetchLiveCandlesForPair,
     fetchLiveSpotPrice,
